@@ -51,7 +51,9 @@ export default function ManageAccountPage() {
 					<p className='text-xs text-gray-500 leading-relaxed'>
 						If you use the Fiscus wallet, it must be empty, with no
 						payment, escrow or dispute still open, before your account
-						can be deleted. Fiscus is a payments service, so it keeps
+						can be deleted. If you organize Gada events that haven&apos;t
+						happened yet and have sold tickets, cancel them first so
+						every buyer gets a refund. Fiscus is a payments service, so it keeps
 						your transaction records for as long as the law requires
 						(at least five years), and uses them for nothing else.
 					</p>
@@ -72,7 +74,8 @@ export default function ManageAccountPage() {
 							'Sign in to your ISCE account using the button below.',
 							'You will be taken to your account dashboard.',
 							'Tap the "Delete Account" button at the bottom of the dashboard.',
-							'Optionally export your data, then type "delete my account" to confirm.',
+							'Optionally export your data, then type "delete my account".',
+							'We email you a link. Open it within 24 hours and tap "Delete my account".',
 							'Your account and all associated data will be permanently deleted.',
 						].map((step, i) => (
 							<li

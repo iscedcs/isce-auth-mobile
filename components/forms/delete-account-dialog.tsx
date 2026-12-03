@@ -1,9 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
-import { Trash2, Download, Loader2, AlertTriangle } from 'lucide-react';
+import { Trash2, Download, Loader2, AlertTriangle, MailCheck } from 'lucide-react';
 import { csrfFetch } from '@/lib/csrf-client';
 import {
 	Dialog,
@@ -23,11 +22,13 @@ export function DeleteAccountDialog({
 	open,
 	onOpenChange,
 }: DeleteAccountDialogProps) {
-	const router = useRouter();
 	const [retrieveData, setRetrieveData] = useState(false);
 	const [confirmText, setConfirmText] = useState('');
 	const [isDeleting, setIsDeleting] = useState(false);
 	const [isExporting, setIsExporting] = useState(false);
+	// Set once the confirm link is emailed (isce-auth
+	// docs/specs/account-deletion-link.md): the masked address.
+	const [sentTo, setSentTo] = useState<string | null>(null);
 
 	const canDelete = confirmText.toLowerCase() === 'delete my account';
 
@@ -81,22 +82,20 @@ export function DeleteAccountDialog({
 				}
 			}
 
-			const res = await csrfFetch('/api/account/delete', {
-				method: 'PATCH',
+			// Nothing is deleted here: the server emails a link that works for
+			// 24 hours, and the account is deleted only when it's confirmed.
+			const res = await csrfFetch('/api/account/delete/request', {
+				method: 'POST',
 			});
+			const data = await res.json().catch(() => null);
 
 			if (!res.ok) {
-				const data = await res.json().catch(() => null);
 				throw new Error(
 					data?.error || data?.message || 'Failed to delete account',
 				);
 			}
 
-			toast.success('Your account has been deleted');
-
-			// Clear cookies and redirect to sign-in
-			await fetch('/api/logout', { method: 'POST' });
-			router.replace('/sign-in');
+			setSentTo(data?.data?.email ?? 'your email');
 		} catch (err: any) {
 			toast.error(err.message || 'Something went wrong');
 		} finally {
@@ -108,6 +107,7 @@ export function DeleteAccountDialog({
 		if (isDeleting) return;
 		setConfirmText('');
 		setRetrieveData(false);
+		setSentTo(null);
 		onOpenChange(false);
 	}
 
@@ -117,6 +117,36 @@ export function DeleteAccountDialog({
 			onOpenChange={handleClose}
 		>
 			<DialogContent className='bg-zinc-950 border-zinc-800 text-white sm:max-w-md'>
+				{sentTo ?
+					<div className='space-y-4'>
+						<div className='flex items-center gap-3 mb-1'>
+							<div className='w-10 h-10 rounded-full bg-blue-500/15 flex items-center justify-center'>
+								<MailCheck className='w-5 h-5 text-blue-400' />
+							</div>
+							<div>
+								<DialogTitle className='text-lg font-semibold text-white'>
+									Check your email
+								</DialogTitle>
+								<DialogDescription className='text-sm text-zinc-400'>
+									Your account hasn&apos;t been deleted yet.
+								</DialogDescription>
+							</div>
+						</div>
+						<p className='text-sm text-zinc-300 leading-relaxed'>
+							We sent a link to{' '}
+							<span className='font-medium text-white'>{sentTo}</span>.
+							Open it within 24 hours and confirm to delete your
+							account. If you don&apos;t, nothing changes.
+						</p>
+						<Button
+							variant='outline'
+							onClick={handleClose}
+							className='w-full bg-transparent border-zinc-700 text-zinc-300 hover:bg-zinc-800 hover:text-white'
+						>
+							Done
+						</Button>
+					</div>
+				:	<>
 				<div className='flex items-center gap-3 mb-1'>
 					<div className='w-10 h-10 rounded-full bg-red-500/15 flex items-center justify-center'>
 						<AlertTriangle className='w-5 h-5 text-red-400' />
@@ -204,7 +234,7 @@ export function DeleteAccountDialog({
 							{isDeleting ?
 								<>
 									<Loader2 className='w-4 h-4 animate-spin' />
-									Deleting…
+									Sending…
 								</>
 							:	<>
 									<Trash2 className='w-4 h-4' />
@@ -213,7 +243,13 @@ export function DeleteAccountDialog({
 							}
 						</Button>
 					</div>
+					<p className='text-xs text-zinc-500'>
+						We&apos;ll email you a link to confirm. Nothing is
+						deleted until you open it.
+					</p>
 				</div>
+				</>
+				}
 			</DialogContent>
 		</Dialog>
 	);
