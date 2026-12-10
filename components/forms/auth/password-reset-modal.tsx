@@ -47,7 +47,6 @@ export function PasswordResetModal({
   const handleOtpVerification = async (data: OtpVerificationFormData) => {
     setIsLoading(true);
     try {
-      console.log("Captured OTP code:", data.code);
 
       const validation = AuthService.validateResetCode(data.code);
       if (!validation.isValid) {
@@ -60,7 +59,6 @@ export function PasswordResetModal({
       toast.success("OTP code received, please set your new password");
       setCurrentStep("reset-password");
     } catch (error) {
-      console.error("OTP verification error:", error);
       toast.error("An unexpected error occurred. Please try again.");
       setResetData({
         ...resetData,
@@ -78,7 +76,6 @@ export function PasswordResetModal({
   ) => {
     setIsLoading(true);
     try {
-      console.log("Requesting password reset:", { ...data, method });
 
       // Validate email format
       if (!AuthService.validateEmail(data.email)) {
@@ -109,7 +106,6 @@ export function PasswordResetModal({
         setCurrentStep("error");
       }
     } catch (error) {
-      console.error("Forgot password error:", error);
       toast.error("An unexpected error occurred. Please try again.");
       setResetData({
         email: data.email,
@@ -127,9 +123,6 @@ export function PasswordResetModal({
   ) => {
     setIsLoading(true);
     try {
-      console.log("Resetting password with code");
-      console.log("Reset code length:", data.resetCode.length);
-      console.log("Email:", resetData.email);
 
       // Validate reset code
       const validation = AuthService.validateResetCode(data.resetCode);
@@ -157,7 +150,6 @@ export function PasswordResetModal({
         setCurrentStep("error");
       }
     } catch (error) {
-      console.error("Reset password with code error:", error);
       toast.error("An unexpected error occurred. Please try again.");
       setResetData({
         ...resetData,
@@ -178,7 +170,6 @@ export function PasswordResetModal({
 
     setIsLoading(true);
     try {
-      console.log("Resending password reset code to:", resetData.email);
 
       const response = await AuthService.requestPasswordReset({
         email: resetData.email,
@@ -190,7 +181,6 @@ export function PasswordResetModal({
         toast.error(response.message);
       }
     } catch (error) {
-      console.error("Resend code error:", error);
       toast.error("Failed to resend code. Please try again.");
     } finally {
       setIsLoading(false);

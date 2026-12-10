@@ -214,8 +214,8 @@ export default function SignUpClient({ callbackUrl }: Props) {
 				setIsLoading(false);
 				return;
 			}
-		} catch (e) {
-			console.error('Phone check error:', e);
+		} catch {
+			// Nothing to show; the page carries on.
 		} finally {
 			setIsLoading(false);
 		}
@@ -434,7 +434,6 @@ export default function SignUpClient({ callbackUrl }: Props) {
 				: (finalCallback && (finalCallback.startsWith('/dashboard') || finalCallback.startsWith(window.location.origin + '/dashboard')) ? finalCallback : '/dashboard');
 			router.push(dashboardUrl);
 		} catch (error) {
-			console.error('OTP verification or complete signup error:', error);
 			toast.error('An unexpected error occurred. Please try again.');
 		} finally {
 			setIsLoading(false);
@@ -479,7 +478,6 @@ export default function SignUpClient({ callbackUrl }: Props) {
 					: 4,
 			);
 		} catch (error) {
-			console.error('Complete signup error:', error);
 			toast.error('An unexpected error occurred. Please try again.', {
 				id: 'desktop-signup',
 			});
@@ -512,7 +510,6 @@ export default function SignUpClient({ callbackUrl }: Props) {
 				toast.error(response.message, { id: 'desktop-otp-resend' });
 			}
 		} catch (error) {
-			console.error('Resend OTP error:', error);
 			toast.error('Failed to resend code. Please try again.', {
 				id: 'desktop-otp-resend',
 			});

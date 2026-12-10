@@ -111,7 +111,6 @@ export default function SuperAdminWalletPage() {
 				: [];
 			setApplications(list);
 		} catch (err) {
-			console.error('Failed to fetch POS agent applications:', err);
 			setApplications([]);
 		} finally {
 			setLoading(false);
@@ -148,7 +147,6 @@ export default function SuperAdminWalletPage() {
 				setActionError(data.message || data.error || 'Failed to approve application');
 			}
 		} catch (err) {
-			console.error('Approve error:', err);
 			setActionError('Network error — please try again');
 		} finally {
 			setActioning(false);
@@ -174,7 +172,6 @@ export default function SuperAdminWalletPage() {
 				setActionError(data.message || data.error || 'Failed to reject application');
 			}
 		} catch (err) {
-			console.error('Reject error:', err);
 			setActionError('Network error — please try again');
 		} finally {
 			setActioning(false);
@@ -189,7 +186,6 @@ export default function SuperAdminWalletPage() {
 			const list: Terminal[] = Array.isArray(data?.data?.terminals) ? data.data.terminals : [];
 			setUnassignedTerminals(list);
 		} catch (err) {
-			console.error('Failed to fetch terminals:', err);
 			setUnassignedTerminals([]);
 		} finally {
 			setLoadingTerminals(false);
@@ -238,7 +234,6 @@ export default function SuperAdminWalletPage() {
 				setTerminalError(data.message || data.error || 'Failed to assign terminal');
 			}
 		} catch (err) {
-			console.error('Assign terminal error:', err);
 			setTerminalError('Network error — please try again');
 		} finally {
 			setAssigningTerminal(false);
@@ -264,7 +259,6 @@ export default function SuperAdminWalletPage() {
 				setTerminalError(data.message || data.error || 'Failed to unassign terminal');
 			}
 		} catch (err) {
-			console.error('Unassign terminal error:', err);
 			setTerminalError('Network error — please try again');
 		} finally {
 			setUnassigningTerminalId(null);
@@ -297,7 +291,6 @@ export default function SuperAdminWalletPage() {
 				setTerminalError(data.message || data.error || 'Failed to create terminal');
 			}
 		} catch (err) {
-			console.error('Create terminal error:', err);
 			setTerminalError('Network error — please try again');
 		} finally {
 			setCreatingTerminal(false);

@@ -388,7 +388,6 @@ export default function IndividualSignUpForm({
 			return null;
 		} catch (e: any) {
 			setIsLoading(false);
-			console.log('Error resending OTP Code', e);
 		} finally {
 			otpResendInFlightRef.current = false;
 		}
@@ -437,7 +436,6 @@ export default function IndividualSignUpForm({
 					});
 				} catch (e) {
 					setIsLoading(false);
-					console.log('Problem verifying email address', e);
 				} finally {
 					otpVerifyInFlightRef.current = false;
 				}
@@ -536,7 +534,6 @@ export default function IndividualSignUpForm({
 				return data;
 			} catch (e: any) {
 				setIsLoading(false);
-				console.log('Error sending OTP', e);
 			} finally {
 				otpRequestInFlightRef.current = false;
 			}
@@ -815,7 +812,6 @@ export default function IndividualSignUpForm({
 			});
 			return null;
 		} catch (e) {
-			console.log('Problem creating account', e);
 			setIsBuidlingProfile(false);
 		}
 	};

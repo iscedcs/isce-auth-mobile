@@ -29,12 +29,17 @@ function maskEmail(email: string): string {
 	return `${local[0]}***@${domain}`;
 }
 
-/** Mask a token: show first 8 and last 4 chars */
+/** Says whether a token is there, never any part of it. */
 function maskToken(token: string | undefined | null): string {
 	if (!token) return 'none';
-	if (token.length < 16) return `present(${token.length}chars)`;
-	return `${token.slice(0, 8)}...${token.slice(-4)}`;
+	return `present(${token.length}chars)`;
 }
+
+/**
+ * Nothing is written to the browser console: these logs are for the server
+ * (route handlers), where only we can read them.
+ */
+const inBrowser = typeof window !== 'undefined';
 
 /** Classify an axios/fetch error for logging */
 function classifyError(error: any): string {
@@ -49,16 +54,19 @@ function classifyError(error: any): string {
 
 export const authLogger = {
 	log(tag: string, message: string, meta?: Record<string, unknown>) {
+		if (inBrowser) return;
 		const metaStr = meta ? ` | ${JSON.stringify(meta)}` : '';
 		console.log(`${PREFIX}[${tag}] ${timestamp()} ${message}${metaStr}`);
 	},
 
 	warn(tag: string, message: string, meta?: Record<string, unknown>) {
+		if (inBrowser) return;
 		const metaStr = meta ? ` | ${JSON.stringify(meta)}` : '';
 		console.warn(`${PREFIX}[${tag}] ${timestamp()} ${message}${metaStr}`);
 	},
 
 	error(tag: string, message: string, meta?: Record<string, unknown>) {
+		if (inBrowser) return;
 		const metaStr = meta ? ` | ${JSON.stringify(meta)}` : '';
 		console.error(`${PREFIX}[${tag}] ${timestamp()} ${message}${metaStr}`);
 	},
