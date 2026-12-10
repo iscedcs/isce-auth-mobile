@@ -69,8 +69,8 @@ const PERMISSIONS: Permission[] = [
 	},
 	{
 		scope: 'lydya.orders.money',
-		title: 'Cancel orders and decide refunds and disputes',
-		note: () => 'Each one needs a code we send you',
+		title: "Cancel orders and handle buyers' problems",
+		note: () => 'Cancelling needs your approval on LYDYA',
 		warn: true,
 		on: false,
 	},
@@ -90,7 +90,7 @@ const PERMISSIONS: Permission[] = [
 	{
 		scope: 'lydya.settings',
 		title: 'Change store settings, pay links and staff',
-		note: () => 'Staff changes need your code',
+		note: () => 'Staff changes need your approval on LYDYA',
 		on: false,
 	},
 	{
