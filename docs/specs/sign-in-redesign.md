@@ -1,9 +1,9 @@
 # New sign-in screens
 
-Status: approved 2026-12-11 (steps 1 to 3); built on `feat/sign-in-redesign`, not yet merged.
+Status: steps 1 to 3 merged (#51) and tried by the owner on 2026-12-11; made the default the same day.
 
 The new dark sign-in design (chosen 10 Dec, to match the permission screen already live),
-built **beside** today's screens and switched off until the owner says otherwise.
+built **beside** today's screens. They were off until the owner tried them; now they are the default.
 
 ## What people will see
 
@@ -19,18 +19,18 @@ Real ISCE and product logos. An email with no account goes to sign-up with the e
 in, as phones do today. Wrong password, wrong or expired code, too many tries and "no
 connection" each get a plain message under the field.
 
-## How it is switched on
+## How it is switched
 
-Merging to `main` puts code on auth.isce.app at once, so the new screens are off by default.
+Merging to `main` puts code on auth.isce.app at once.
 
 | Address or setting | Shows |
 |---|---|
-| `/sign-in` | Today's screens |
-| `/sign-in?design=new&prompt=login` | New screens, for trying them on the real site (`prompt=login` stops a signed-in browser being sent to the dashboard) |
-| Vercel variable `SIGN_IN_DESIGN=new` | New screens for everyone |
-| `/sign-in?design=old` | Today's screens, even when the variable is set |
+| `/sign-in` | New screens (the default) |
+| `/sign-in?design=old` | Today's screens, for one visit |
+| Vercel variable `SIGN_IN_DESIGN=old` | Today's screens for everyone (the way back) |
+| `/sign-in?design=new` | New screens, even when the variable says old |
 
-To undo: remove the variable and redeploy. No data to roll back.
+To undo: set `SIGN_IN_DESIGN=old` on Vercel and redeploy. No data to roll back.
 
 ## What does not change
 
@@ -81,5 +81,5 @@ To undo: remove the variable and redeploy. No data to roll back.
 2. A local run against a stand-in server (the local `.env` points at live), covering each
    step and each error, with computer and phone screenshots for the owner.
 3. After merging, the owner tries `/sign-in?design=new&prompt=login` on auth.isce.app with a password and
-   with a code, once from LYDYA.
-4. Only then is `SIGN_IN_DESIGN=new` set.
+   with a code, once from LYDYA. Done 2026-12-11: all worked.
+4. Only then does the default change (done the same day).
