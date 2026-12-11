@@ -459,7 +459,6 @@ export default function BusinessSignUpForm({
           "There was a problem creating your account. Please try again.",
       });
     } catch (e) {
-      console.log("Business sign-up error", e);
       setIsBuildingProfile(false);
       setIsLoading(false);
     }
@@ -714,8 +713,8 @@ export default function BusinessSignUpForm({
                       setIsLoading(false);
                       return;
                     }
-                  } catch (e) {
-                    console.error("Phone check error:", e);
+                  } catch {
+                    // Nothing to show; the page carries on.
                   } finally {
                     setIsLoading(false);
                   }

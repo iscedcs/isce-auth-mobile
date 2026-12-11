@@ -47,8 +47,8 @@ export function getSafeRedirect(target: string | null | undefined) {
     if (isAllowedAppOrigin(u)) {
       return u.toString();
     }
-  } catch (e) {
-    console.log(e);
+  } catch {
+    // Nothing to show; the page carries on.
   }
   return null;
 }

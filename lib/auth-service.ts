@@ -338,7 +338,6 @@ export class AuthService {
             referralUsername: referralUsername,
           };
 
-      // console.log("Sending complete signup payload:", payload);
 
       const response = await axios.post(url, payload, {
         timeout: 15000,
@@ -347,7 +346,6 @@ export class AuthService {
         },
       });
 
-      // console.log("Signup response:", response.data);
       const userData = response.data.data || response.data.user || response.data;
       const newUserId =
         userData?.id ||
@@ -374,10 +372,10 @@ export class AuthService {
               newUserId: String(newUserId),
               referralUsername: referralUsername.trim(),
             }),
-          }).catch((e) => console.error("Client referral attach error:", e));
+          }).catch(() => {
+            // Best effort: a missed referral must never block sign-up.
+          });
         }
-      } else if (referralUsername) {
-        console.warn("Could not extract newUserId from signup response to attach referral:", response.data);
       }
 
       return {
@@ -386,7 +384,6 @@ export class AuthService {
         data: userData,
       };
     } catch (error: any) {
-      console.error("Signup error:", error.response?.data || error.message);
 
       const msg = error.response?.data?.message;
       let formattedMsg = "Failed to create account";
@@ -425,17 +422,12 @@ export class AuthService {
         },
       );
 
-      console.log("Request OTP response:", response.data);
 
       return {
         success: true,
         message: response.data.message || "OTP sent successfully",
       };
     } catch (error: any) {
-      console.error(
-        "Request OTP error:",
-        error.response?.data || error.message,
-      );
 
       return {
         success: false,
@@ -465,7 +457,6 @@ export class AuthService {
         },
       );
 
-      console.log("Verify OTP response:", response.data);
 
       return {
         success: true,
@@ -475,7 +466,6 @@ export class AuthService {
         },
       };
     } catch (error: any) {
-      console.error("Verify OTP error:", error.response?.data || error.message);
 
       return {
         success: false,
@@ -510,7 +500,6 @@ export class AuthService {
         },
       );
 
-      console.log("Set password response:", response.data);
 
       return {
         success: true,
@@ -519,10 +508,6 @@ export class AuthService {
         data: response.data.data || response.data.user,
       };
     } catch (error: any) {
-      console.error(
-        "Set password error:",
-        error.response?.data || error.message,
-      );
 
       return {
         success: false,
@@ -538,7 +523,6 @@ export class AuthService {
     const url = `${this.baseUrl}${URLS.auth.reset_token}`;
 
     try {
-      console.log("Requesting password reset for:", data.email);
 
       const response = await axios.post(
         url,
@@ -551,7 +535,6 @@ export class AuthService {
         },
       );
 
-      console.log("Password reset request response:", response.data);
 
       return {
         success: true,
@@ -560,10 +543,6 @@ export class AuthService {
         data: response.data.data,
       };
     } catch (error: any) {
-      console.error(
-        "Password reset request error:",
-        error.response?.data || error.message,
-      );
 
       return {
         success: false,
@@ -580,9 +559,6 @@ export class AuthService {
     const url = `${this.baseUrl}${URLS.auth.reset_password}`;
 
     try {
-      console.log("Resetting password with resetCode");
-      console.log("ResetCode length:", resetCode.length);
-      console.log("ResetCode type:", typeof resetCode);
 
       // Prepare payload according to backend specification
       const payload: ResetPasswordWithCodeFormData = {
@@ -591,7 +567,6 @@ export class AuthService {
         confirmPassword: newPassword,
       };
 
-      // console.log("Reset password payload:", payload);
 
       const response = await axios.post(url, payload, {
         timeout: 10000,
@@ -600,7 +575,6 @@ export class AuthService {
         },
       });
 
-      console.log("Password reset response:", response.data);
 
       return {
         success: true,
@@ -610,10 +584,6 @@ export class AuthService {
         },
       };
     } catch (error: any) {
-      console.error(
-        "Password reset error:",
-        error.response?.data || error.message,
-      );
 
       return {
         success: false,
@@ -628,10 +598,6 @@ export class AuthService {
   static async verifyPasswordResetOtp(
     otpData: OtpVerificationFormData & { email: string },
   ): Promise<OtpResponse> {
-    console.warn(
-      "⚠️ verifyPasswordResetOtp is deprecated for password reset flow",
-    );
-    console.warn("⚠️ Use resetPasswordWithCode instead");
 
     // This method is no longer needed for password reset
     // The resetCode is verified directly in the resetPasswordWithCode method
@@ -645,8 +611,6 @@ export class AuthService {
   static async resetPassword(
     resetData: ResetPasswordFormData & { email: string },
   ): Promise<ResetPasswordResponse> {
-    console.warn("⚠️ resetPassword is deprecated for password reset flow");
-    console.warn("⚠️ Use resetPasswordWithCode instead");
 
     // This method is no longer needed for password reset
     // Use resetPasswordWithCode instead
@@ -703,10 +667,6 @@ export class AuthService {
 
       return response.data.data || response.data.user;
     } catch (error: any) {
-      console.error(
-        "Get user profile error:",
-        error.response?.data || error.message,
-      );
       return null;
     }
   }
@@ -720,7 +680,6 @@ export class AuthService {
   }) {
     const url = `${this.baseUrl}${URLS.internal.referral_attach}`;
     try {
-      console.log(`Attaching referral '${referralUsername}' to newUserId '${newUserId}'`);
       const response = await axios.post(
         url,
         {
@@ -735,16 +694,11 @@ export class AuthService {
           },
         }
       );
-      console.log("Referral attached response:", response.data);
       return {
         success: true,
         data: response.data,
       };
     } catch (error: any) {
-      console.error(
-        "Attach referral error:",
-        error.response?.data || error.message
-      );
       return {
         success: false,
         message:
