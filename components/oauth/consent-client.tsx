@@ -395,20 +395,18 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 				)}
 
 				{(phase === 'ready' || phase === 'confirm') && request && (
-					<div className='w-full max-w-[940px] box-border bg-[#131315] border border-[#2A2A2E] rounded-[22px] p-6 md:p-10 flex flex-wrap gap-8 md:gap-10'>
-						<section className='flex-[1_1_320px] min-w-0 flex flex-col gap-6'>
+					<div className='w-full max-w-[940px] box-border bg-[#131315] border border-[#2A2A2E] rounded-[22px] p-5 md:p-8 flex flex-wrap gap-7 md:gap-9'>
+						<section className='flex-[1_1_320px] min-w-0 flex flex-col gap-5 break-words'>
 							<div className='flex items-center gap-3.5' aria-hidden='true'>
-								<span className='size-14 rounded-2xl bg-[#1C1C1F] border border-[#2A2A2E] flex items-center justify-center'>
-									<img src='/assets/logo_standalone_white.png' alt='' className='h-[30px] w-auto' />
-								</span>
+								<img src='/assets/lydya-icon.png' alt='' className='size-12 flex-none rounded-2xl' />
 								<svg width='40' height='14' viewBox='0 0 40 14' fill='none' stroke='#8E8E96' strokeWidth='1.6'>
 									<path d='M1 4h36' />
 									<path d='m33 0 4 4-4 4' />
 									<path d='M39 10H3' />
 									<path d='m7 14-4-4 4-4' />
 								</svg>
-								<span className='size-14 rounded-2xl bg-[#F4F4F5] text-[#0B0B0C] flex items-center justify-center'>
-									<svg width='28' height='28' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.8'>
+								<span className='size-12 rounded-2xl bg-[#F4F4F5] text-[#0B0B0C] flex items-center justify-center'>
+									<svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth='1.8'>
 										<path d='M4 5h16v11H9l-5 4V5Z' />
 										<path d='M8 10h8' />
 										<path d='M8 13h5' />
@@ -417,10 +415,10 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 							</div>
 
 							<div className='flex flex-col gap-2.5'>
-								<h1 className='m-0 font-[family-name:var(--font-jost)] font-normal text-[28px] md:text-[32px] leading-[1.2]'>
+								<h1 className='m-0 font-[family-name:var(--font-jost)] font-normal text-[22px] md:text-[26px] leading-[1.25] text-balance'>
 									{label} wants to connect to your LYDYA store
 								</h1>
-								<p className='m-0 text-[15px] leading-[1.55] text-[#A1A1AA]'>
+								<p className='m-0 text-sm leading-[1.55] text-[#A1A1AA]'>
 									It will act for you{user?.firstName ? `, ${user.firstName},` : ''} only in the store you pick, and
 									only in the ways you switch on.
 								</p>
@@ -480,14 +478,14 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 						<section className='flex-[1.25_1_400px] min-w-0 flex flex-col gap-1.5'>
 							{phase === 'ready' ? (
 								<>
-									<h2 className='m-0 mb-1 text-[15px] font-semibold'>{label} will be able to</h2>
+									<h2 className='m-0 mb-1 text-sm font-semibold'>{label} will be able to</h2>
 									{shown.map((permission, index) => (
 										<label
 											key={permission.scope}
-											className={`flex items-center gap-3.5 py-[13px] ${index < shown.length - 1 ? 'border-b border-[#222226]' : ''} ${permission.required ? '' : 'cursor-pointer'}`}
+											className={`flex items-center gap-3.5 py-2.5 ${index < shown.length - 1 ? 'border-b border-[#222226]' : ''} ${permission.required ? '' : 'cursor-pointer'}`}
 										>
-											<span className='flex-1 flex flex-col gap-[3px]'>
-												<span className='text-[15px] font-medium'>{permission.title}</span>
+											<span className='flex-1 min-w-0 flex flex-col gap-0.5'>
+												<span className='text-sm font-medium'>{permission.title}</span>
 												<span className={`text-xs ${permission.warn ? 'text-[#E9C85B]' : 'text-[#8E8E96]'}`}>
 													{permission.note(company)}
 												</span>
@@ -746,8 +744,8 @@ function StorePicker({
 							</span>
 						)}
 						<span className='flex-1 min-w-0 flex flex-col'>
-							<span className='text-[15px] font-semibold truncate'>{store.name}</span>
-							<span className='text-xs text-[#A1A1AA] truncate'>
+							<span className='text-sm font-semibold truncate'>{store.name}</span>
+							<span className='text-xs text-[#A1A1AA] truncate' title={store.slug}>
 								{store.role === 'STAFF' ? 'You work here' : `${new URL(LYDYA_WEB).host}/store/${store.slug}`}
 							</span>
 						</span>
