@@ -117,6 +117,17 @@ const nextConfig: NextConfig = {
 					},
 				],
 			},
+			{
+				// AI-app consent (docs in isce-store-api docs/specs/lydya-mcp.md):
+				// the request id in the address never goes out with pictures or links.
+				source: "/oauth/:path*",
+				headers: [
+					{
+						key: "Referrer-Policy",
+						value: "no-referrer",
+					},
+				],
+			},
 		];
 	},
 	async redirects() {

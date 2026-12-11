@@ -71,6 +71,14 @@ export async function GET(req: Request) {
 			);
 		}
 
+		// This site's own AI-app consent page: the person is already signed in
+		// here, so go straight back to it. No code is made, and nothing changes
+		// for the products (isce-store-api docs/specs/lydya-mcp.md).
+		const ownOrigin = process.env.NEXT_PUBLIC_URL ? new URL(process.env.NEXT_PUBLIC_URL).origin : null;
+		if (target.origin === ownOrigin && target.pathname === '/oauth/consent') {
+			return NextResponse.redirect(new URL(target.pathname + target.search, ownOrigin));
+		}
+
 		// Extract the redirect destination from the productUrl.
 		// Products pass either:
 		//   (a) a full page URL like "http://localhost:3323/user/me"  → use pathname
