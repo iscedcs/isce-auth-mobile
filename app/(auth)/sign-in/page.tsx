@@ -1,5 +1,6 @@
 import SignInDesktop from "@/components/auth/desktop/signInDesktop";
 import SignInMobile from "@/components/auth/signInMobile";
+import NewSignIn from "@/components/sign-in-new/new-sign-in";
 import Responsive from "@/components/shared/responsive";
 import type { Metadata } from "next";
 
@@ -30,6 +31,22 @@ export default async function SignInPage({
     (params.redirect as string) ??
     (params.redirect_uri as string) ??
     null;
+
+  // The new screens sit beside today's and are off unless asked for
+  // (docs/specs/sign-in-redesign.md).
+  const useNewDesign =
+    params.design === "new" ||
+    (params.design !== "old" && process.env.SIGN_IN_DESIGN === "new");
+
+  if (useNewDesign) {
+    return (
+      <NewSignIn
+        callbackUrl={callbackUrl}
+        urlEmail={typeof params.email === "string" ? params.email : ""}
+        forceLogin={params.prompt === "login"}
+      />
+    );
+  }
 
   return (
     <Responsive
