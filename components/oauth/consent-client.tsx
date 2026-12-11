@@ -242,6 +242,7 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 		[request],
 	);
 	const store = stores?.find((s) => s.id === storeId) ?? null;
+	const needsStore = !storesError && stores?.length === 0;
 	const label = request?.label ?? 'This app';
 	// "An app on your computer" starts a sentence; inside one it reads "the app".
 	const inSentence = request?.loopback ? 'the app' : label;
@@ -439,6 +440,7 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 								onPick={setStoreId}
 								disabled={phase === 'confirm'}
 								label={inSentence}
+								onSwitchAccount={() => goSignIn(true)}
 							/>
 
 							<div className='p-[18px] rounded-[14px] bg-[#0E1A14] border border-[#1E3A2C] flex flex-col gap-2.5'>
@@ -519,17 +521,26 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 										>
 											Cancel
 										</button>
-										<button
-											type='button'
-											disabled={busy || !storeId}
-											onClick={() => {
-												setError('');
-												setPhase('confirm');
-											}}
-											className='flex-1 h-[50px] rounded-xl bg-[#F4F4F5] text-[#0B0B0C] font-semibold text-base cursor-pointer border-0 disabled:opacity-50 disabled:cursor-not-allowed'
-										>
-											Allow
-										</button>
+										{needsStore ? (
+											<a
+												href={`${LYDYA_WEB}/set-up`}
+												className='flex-1 h-[50px] rounded-xl bg-[#F4F4F5] text-[#0B0B0C] font-semibold text-base inline-flex items-center justify-center'
+											>
+												Create a store
+											</a>
+										) : (
+											<button
+												type='button'
+												disabled={busy || !storeId}
+												onClick={() => {
+													setError('');
+													setPhase('confirm');
+												}}
+												className='flex-1 h-[50px] rounded-xl bg-[#F4F4F5] text-[#0B0B0C] font-semibold text-base cursor-pointer border-0 disabled:opacity-50 disabled:cursor-not-allowed'
+											>
+												Allow
+											</button>
+										)}
 									</div>
 									<p className='m-0 mt-2.5 text-[13px] leading-[1.55] text-[#8E8E96]'>
 										We&apos;ll email you about this connection. Disconnect any time in LYDYA › AI assistants.
@@ -667,6 +678,7 @@ function StorePicker({
 	onPick,
 	disabled,
 	label,
+	onSwitchAccount,
 }: {
 	stores: Store[];
 	error: string;
@@ -674,6 +686,7 @@ function StorePicker({
 	onPick: (id: string) => void;
 	disabled: boolean;
 	label: string;
+	onSwitchAccount: () => void;
 }) {
 	if (error) {
 		return (
@@ -687,18 +700,26 @@ function StorePicker({
 		return (
 			<div className='flex flex-col gap-2'>
 				<span className='text-[13px] font-medium text-[#A1A1AA]'>Store</span>
-				<p className='m-0 text-sm leading-[1.55] text-[#A1A1AA]'>
-					You don&apos;t have a LYDYA store yet.{' '}
-					<a href={`${LYDYA_WEB}/set-up`} className='text-[#F4F4F5] underline underline-offset-2'>
-						Open one on LYDYA
-					</a>
-					, then connect {label} again.
-				</p>
+				<div className='p-4 rounded-xl border border-[#5C4D14] bg-[#1C1808] flex flex-col gap-1.5'>
+					<p className='m-0 text-[15px] font-semibold'>Create a store first</p>
+					<p className='m-0 text-[13px] leading-[1.55] text-[#A1A1AA]'>
+						This account doesn&apos;t have a LYDYA store. Create one, then connect {label} again. Is your store on
+						another account?{' '}
+						<button
+							type='button'
+							onClick={onSwitchAccount}
+							className='underline underline-offset-2 text-[#F4F4F5] bg-transparent border-0 p-0 cursor-pointer'
+						>
+							Sign in with that one
+						</button>
+					</p>
+				</div>
 			</div>
 		);
 	}
+	// min-w-0: a fieldset is otherwise as wide as its longest line, and spills out of the column.
 	return (
-		<fieldset className='m-0 p-0 border-0 flex flex-col gap-2' disabled={disabled}>
+		<fieldset className='m-0 p-0 min-w-0 border-0 flex flex-col gap-2' disabled={disabled}>
 			<legend className='mb-2 text-[13px] font-medium text-[#A1A1AA]'>
 				{stores.length > 1 ? 'Pick the store' : 'Store'}
 			</legend>
