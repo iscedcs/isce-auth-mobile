@@ -8,9 +8,10 @@ export function showsNewDesign(design: string | string[] | undefined): boolean {
 }
 
 /**
- * The new sign-up stays off until the owner has tried it: ?design=new for one
- * visit, SIGN_UP_DESIGN=new for everyone (docs/specs/sign-up-redesign.md).
+ * The new sign-up is the default since the owner tried it on 13 Dec. The way
+ * back: SIGN_UP_DESIGN=old for everyone, or ?design=old for one visit
+ * (docs/specs/sign-up-redesign.md).
  */
 export function showsNewSignUp(design: string | string[] | undefined): boolean {
-	return design === 'new' || (design !== 'old' && process.env.SIGN_UP_DESIGN === 'new');
+	return design === 'new' || (design !== 'old' && process.env.SIGN_UP_DESIGN !== 'old');
 }
