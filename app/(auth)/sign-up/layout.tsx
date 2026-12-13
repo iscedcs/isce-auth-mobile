@@ -12,12 +12,15 @@ export default function AuthLayout({
 	children: React.ReactNode;
 }>) {
 	return (
-		<div className=' w-full'>
-			<AuthHeader
-				loading={false}
-				message='Hang tight, while we take you through our account setup process, this
+		<div className='group w-full'>
+			{/* The new sign-up screens have their own header. */}
+			<div className='group-has-[[data-new-screen]]:hidden'>
+				<AuthHeader
+					loading={false}
+					message='Hang tight, while we take you through our account setup process, this
         will not take up much of your time.'
-			/>
+				/>
+			</div>
 			<div className='md:p-0 p-5 relative w-full h-[100svh] '>
 				{children}
 			</div>

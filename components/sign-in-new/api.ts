@@ -4,6 +4,8 @@
  * message can be shown as it is. Nothing here prints to the console.
  */
 
+import { csrfFetch } from '@/lib/csrf-client';
+
 const AUTH_API = process.env.NEXT_PUBLIC_AUTH_API_URL;
 
 const OFFLINE = "We couldn't reach ISCE. Check your connection and try again.";
@@ -134,3 +136,52 @@ export async function resetPassword(code: string, password: string): Promise<voi
 	}
 	throw new SignInError("We couldn't change your password. Try again.");
 }
+
+/** If the check itself fails, sign-up carries on, as today: the server refuses duplicates. */
+export async function phoneTaken(phone: string): Promise<boolean> {
+	try {
+		const answer = await post('/auth/check-phone', { phone });
+		return !!answer.body?.data?.exists;
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * Sign-up goes through this site's own routes, the ones the phone screens use
+ * today. They answer with `error` and sometimes the server's own `details`.
+ */
+async function local(path: string, payload: object, fallback: string): Promise<void> {
+	let res: Response;
+	try {
+		res = await csrfFetch(path, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(payload),
+		});
+	} catch {
+		throw new SignInError(OFFLINE);
+	}
+	const body = await res.json().catch(() => null);
+	const failed =
+		!res.ok || body?.error || body?.success === false || Number(body?.statusCode) >= 400;
+	if (!failed) return;
+	if (res.status === 429) throw new SignInError(TOO_MANY);
+	const said = [body?.details?.message, body?.message]
+		.map((m) => (Array.isArray(m) ? m.filter(Boolean).join(', ') : m))
+		.find((m) => typeof m === 'string' && m.trim());
+	throw new SignInError(said || fallback);
+}
+
+export const sendSignUpCode = (email: string) =>
+	local('/api/request-verification-code', { email }, "We couldn't send a code. Try again.");
+
+export const checkSignUpCode = (email: string, code: string) =>
+	local(
+		'/api/verify-code',
+		{ email, code },
+		"That code didn't work. Check it, or ask for a new one.",
+	);
+
+export const createAccount = (path: string, payload: object) =>
+	local(path, payload, "We couldn't create your account. Try again.");

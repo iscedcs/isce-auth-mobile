@@ -22,6 +22,7 @@ export const DRAFT_KEYS = {
 	desktop: 'signup_draft_desktop',
 	mobileIndividual: 'signup_draft_mobile_individual',
 	mobileBusiness: 'signup_draft_mobile_business',
+	redesign: 'signup_draft',
 } as const;
 
 /**

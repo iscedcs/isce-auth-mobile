@@ -22,7 +22,7 @@ export function Frame({
 	return (
 		// Fixed to the window and scrolling on its own, so the padded, fixed-height
 		// box today's sign-in folder puts around its pages can't squeeze it.
-		<div className='fixed inset-0 z-10 overflow-y-auto overflow-x-hidden bg-[#0B0B0C]'>
+		<div data-new-screen className='fixed inset-0 z-10 overflow-y-auto overflow-x-hidden bg-[#0B0B0C]'>
 		<div
 			className={`${inter.className} ${jost.variable} relative flex min-h-full flex-col overflow-hidden text-[#F4F4F5]`}
 		>
