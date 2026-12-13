@@ -1,7 +1,7 @@
 /** Pieces the sign-in and reset-password steps both use. */
 
 import { OTPInput } from 'input-otp';
-import { Eye, EyeOff, TriangleAlert } from 'lucide-react';
+import { Check, Eye, EyeOff, TriangleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { RememberedAccount } from '@/lib/remembered-account';
 import { Avatar, INPUT } from './frame';
@@ -174,6 +174,35 @@ export function ResendLine({
 				</button>
 			)}
 		</p>
+	);
+}
+
+const RULES = [
+	{ label: 'At least 8 characters', met: (p: string) => p.length >= 8 },
+	{ label: 'A capital letter', met: (p: string) => /[A-Z]/.test(p) },
+	{ label: 'A small letter', met: (p: string) => /[a-z]/.test(p) },
+	{ label: 'A number', met: (p: string) => /\d/.test(p) },
+];
+
+export const meetsRules = (password: string) => RULES.every((rule) => rule.met(password));
+
+export function PasswordRules({ id, password }: { id: string; password: string }) {
+	return (
+		<ul id={id} className='grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]'>
+			{RULES.map((rule) => {
+				const met = rule.met(password);
+				return (
+					<li
+						key={rule.label}
+						data-met={met}
+						className={`flex items-center gap-1.5 ${met ? 'text-[#3DDC97]' : 'text-[#8E8E96]'}`}
+					>
+						<Check className={`size-3.5 flex-none ${met ? '' : 'opacity-30'}`} aria-hidden='true' />
+						{rule.label}
+					</li>
+				);
+			})}
+		</ul>
 	);
 }
 

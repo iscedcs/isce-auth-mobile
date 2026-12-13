@@ -4,7 +4,16 @@ import { ArrowLeft, Check, KeyRound, Mail } from 'lucide-react';
 import Link from 'next/link';
 import { FormEvent, useMemo, useRef, useState } from 'react';
 import { requestPasswordReset, resetPassword, ResetCodeError, SignInError } from './api';
-import { CodeBoxes, CodeWarning, EmailPill, PasswordInput, ResendLine, StepIcon } from './fields';
+import {
+	CodeBoxes,
+	CodeWarning,
+	EmailPill,
+	meetsRules,
+	PasswordInput,
+	PasswordRules,
+	ResendLine,
+	StepIcon,
+} from './fields';
 import { ErrorLine, Frame, Heading, INPUT, PrimaryButton, ProductIcon } from './frame';
 import { productFor } from './products';
 
@@ -14,13 +23,6 @@ import { productFor } from './products';
  */
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const RULES = [
-	{ label: 'At least 8 characters', met: (p: string) => p.length >= 8 },
-	{ label: 'A capital letter', met: (p: string) => /[A-Z]/.test(p) },
-	{ label: 'A small letter', met: (p: string) => /[a-z]/.test(p) },
-	{ label: 'A number', met: (p: string) => /\d/.test(p) },
-];
 
 type Step = 'email' | 'code' | 'password' | 'done';
 type Busy = '' | 'sending' | 'saving';
@@ -108,7 +110,7 @@ export default function NewForgotPassword({
 	const onSave = (e: FormEvent) => {
 		e.preventDefault();
 		run('saving', async () => {
-			if (!RULES.every((rule) => rule.met(password))) {
+			if (!meetsRules(password)) {
 				throw new SignInError('Your password needs everything in the list.');
 			}
 			if (password !== again) throw new SignInError("The two passwords don't match.");
@@ -238,24 +240,7 @@ export default function NewForgotPassword({
 								invalid={!!error}
 								describedBy='password-rules'
 							/>
-							<ul id='password-rules' className='grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]'>
-								{RULES.map((rule) => {
-									const met = rule.met(password);
-									return (
-										<li
-											key={rule.label}
-											data-met={met}
-											className={`flex items-center gap-1.5 ${met ? 'text-[#3DDC97]' : 'text-[#8E8E96]'}`}
-										>
-											<Check
-												className={`size-3.5 flex-none ${met ? '' : 'opacity-30'}`}
-												aria-hidden='true'
-											/>
-											{rule.label}
-										</li>
-									);
-								})}
-							</ul>
+							<PasswordRules id='password-rules' password={password} />
 						</div>
 						<div className='flex flex-col gap-2'>
 							<label htmlFor='confirm' className='text-sm font-medium'>
