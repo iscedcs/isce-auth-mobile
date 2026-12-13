@@ -114,7 +114,7 @@ export default function NewForgotPassword({
 				throw new SignInError('Your password needs everything in the list.');
 			}
 			if (password !== again) throw new SignInError("The two passwords don't match.");
-			await resetPassword(code, password);
+			await resetPassword(sent?.email ?? email.trim(), code, password);
 			setPassword('');
 			setAgain('');
 			go('done');

@@ -119,8 +119,10 @@ export async function requestPasswordReset(email: string): Promise<void> {
 /** The server only checks the code here, so a bad one is reported separately. */
 export class ResetCodeError extends SignInError {}
 
-export async function resetPassword(code: string, password: string): Promise<void> {
+export async function resetPassword(email: string, code: string, password: string): Promise<void> {
+	// The email ties the code to one account (isce-auth: password-reset-code.md).
 	const answer = await post('/auth/reset-password', {
+		email,
 		resetCode: code,
 		newPassword: password,
 		confirmPassword: password,
@@ -128,6 +130,9 @@ export async function resetPassword(code: string, password: string): Promise<voi
 	if (answer.ok) return;
 	if (answer.status === 429) throw new SignInError(TOO_MANY);
 	const message = serverMessage(answer);
+	if (/too many wrong codes/i.test(message)) {
+		throw new ResetCodeError('Too many wrong codes. Ask for a new one.');
+	}
 	if (/expired/i.test(message)) {
 		throw new ResetCodeError('That code has expired. Ask for a new one.');
 	}

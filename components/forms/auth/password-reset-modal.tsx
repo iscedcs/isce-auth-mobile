@@ -135,7 +135,8 @@ export function PasswordResetModal({
       // Call the reset password API with resetCode
       const response = await AuthService.resetPasswordWithCode(
         data.resetCode,
-        data.newPassword
+        data.newPassword,
+        resetData.email
       );
 
       if (response.success) {

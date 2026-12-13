@@ -555,13 +555,16 @@ export class AuthService {
   static async resetPasswordWithCode(
     resetCode: string,
     newPassword: string,
+    email?: string,
   ): Promise<ResetPasswordResponse> {
     const url = `${this.baseUrl}${URLS.auth.reset_password}`;
 
     try {
 
       // Prepare payload according to backend specification
-      const payload: ResetPasswordWithCodeFormData = {
+      // The email ties the code to one account.
+      const payload: ResetPasswordWithCodeFormData & { email?: string } = {
+        email,
         resetCode: resetCode.trim(),
         newPassword: newPassword,
         confirmPassword: newPassword,
