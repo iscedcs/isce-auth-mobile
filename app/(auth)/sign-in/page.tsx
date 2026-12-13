@@ -1,5 +1,6 @@
 import SignInDesktop from "@/components/auth/desktop/signInDesktop";
 import SignInMobile from "@/components/auth/signInMobile";
+import { showsNewDesign } from "@/components/sign-in-new/design-switch";
 import NewSignIn from "@/components/sign-in-new/new-sign-in";
 import Responsive from "@/components/shared/responsive";
 import type { Metadata } from "next";
@@ -32,14 +33,7 @@ export default async function SignInPage({
     (params.redirect_uri as string) ??
     null;
 
-  // The new screens are the default since the owner tried them on 11 Dec.
-  // Today's stay as the way back: SIGN_IN_DESIGN=old for everyone, or
-  // ?design=old for one visit (docs/specs/sign-in-redesign.md).
-  const useNewDesign =
-    params.design === "new" ||
-    (params.design !== "old" && process.env.SIGN_IN_DESIGN !== "old");
-
-  if (useNewDesign) {
+  if (showsNewDesign(params.design)) {
     return (
       <NewSignIn
         callbackUrl={callbackUrl}

@@ -1,5 +1,5 @@
 /**
- * The calls the new sign-in screens make to isce-auth. All four routes are
+ * The calls the new sign-in and reset-password screens make to isce-auth. All are
  * public ones it already offers. Every failure becomes a SignInError whose
  * message can be shown as it is. Nothing here prints to the console.
  */
@@ -101,4 +101,36 @@ export async function signInWithCode(email: string, code: string): Promise<Signe
 	throw new SignInError(
 		message || "That code didn't work. Check it, or ask for a new one.",
 	);
+}
+
+/** The two password-reset calls today's screens make, sent the same way. */
+
+export async function requestPasswordReset(email: string): Promise<void> {
+	const answer = await post('/auth/send-reset-token', { email });
+	if (answer.status === 404) throw new SignInError('No ISCE account uses that email.');
+	if (answer.status === 429) {
+		throw new SignInError("You've asked for several codes. Wait a few minutes, then try again.");
+	}
+	if (!answer.ok) throw new SignInError("We couldn't send a code. Try again.");
+}
+
+/** The server only checks the code here, so a bad one is reported separately. */
+export class ResetCodeError extends SignInError {}
+
+export async function resetPassword(code: string, password: string): Promise<void> {
+	const answer = await post('/auth/reset-password', {
+		resetCode: code,
+		newPassword: password,
+		confirmPassword: password,
+	});
+	if (answer.ok) return;
+	if (answer.status === 429) throw new SignInError(TOO_MANY);
+	const message = serverMessage(answer);
+	if (/expired/i.test(message)) {
+		throw new ResetCodeError('That code has expired. Ask for a new one.');
+	}
+	if (/invalid reset code/i.test(message)) {
+		throw new ResetCodeError("That code isn't right. Check the email and try again.");
+	}
+	throw new SignInError("We couldn't change your password. Try again.");
 }
