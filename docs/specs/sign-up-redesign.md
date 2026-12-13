@@ -1,7 +1,7 @@
 # Sign-up, new look
 
 Requested by the owner on 11 Dec 2026. Follows docs/specs/sign-in-redesign.md.
-**Off by default**: `?design=new` for one visit, `SIGN_UP_DESIGN=new` for everyone.
+**The default** since 13 Dec. Way back: `?design=old` for one visit, `SIGN_UP_DESIGN=old` for everyone.
 
 ## One flow for phone and computer
 1. Email. An existing account goes to sign-in with the email filled in.
