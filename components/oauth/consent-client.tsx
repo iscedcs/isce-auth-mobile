@@ -27,6 +27,16 @@ interface ConnectRequest {
 	returnsTo: string;
 	loopback: boolean;
 	scopes: string[];
+	/** One entry per product the app asks for. Older isce-auth answers leave it out: that means LYDYA only. */
+	products?: RequestProduct[];
+}
+
+interface RequestProduct {
+	product: string;
+	label: string;
+	target: string | null;
+	required: string;
+	scopes: string[];
 }
 
 interface Store {
@@ -101,6 +111,12 @@ const PERMISSIONS: Permission[] = [
 	},
 ];
 
+/** What each non-LYDYA scope means, in plain words. GADA and LYNCON add theirs as they ship. */
+const EXTRA_PERMISSIONS: Record<string, { title: string; note: string }> = {
+	'gada.read': { title: 'See your GADA events and sales', note: 'Look only. Nothing is changed.' },
+	'lyncon.read': { title: 'See your LYNCON card and contacts', note: 'Look only. Nothing is changed.' },
+};
+
 const AUTH_API = process.env.NEXT_PUBLIC_AUTH_API_URL;
 
 const LYDYA_WEB = {
@@ -147,6 +163,7 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 	const [storesError, setStoresError] = useState('');
 	const [storeId, setStoreId] = useState('');
 	const [chosen, setChosen] = useState<Record<string, boolean>>({});
+	const [extraOn, setExtraOn] = useState<Record<string, boolean>>({});
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState('');
 
@@ -215,6 +232,11 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 					PERMISSIONS.filter((p) => info.scopes.includes(p.scope)).map((p) => [p.scope, p.on]),
 				),
 			);
+			setExtraOn(
+				Object.fromEntries(
+					(info.products ?? []).filter((p) => p.product !== 'LYDYA').map((p) => [p.product, true]),
+				),
+			);
 			setPhase('ready');
 		})().catch(() => {
 			if (cancelled) return;
@@ -237,12 +259,18 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 		if (phase === 'confirm') secretRef.current?.focus();
 	}, [phase, useCode]);
 
+	// No `products` means an older isce-auth: LYDYA only, exactly as before.
+	const hasLydya = !request?.products || request.products.some((p) => p.product === 'LYDYA');
+	const extras = useMemo(() => (request?.products ?? []).filter((p) => p.product !== 'LYDYA'), [request]);
+	const multi = extras.length > 0;
+	const anyExtraOn = extras.some((p) => extraOn[p.product]);
 	const shown = useMemo(
-		() => (request ? PERMISSIONS.filter((p) => request.scopes.includes(p.scope)) : []),
-		[request],
+		() => (request && hasLydya ? PERMISSIONS.filter((p) => request.scopes.includes(p.scope)) : []),
+		[request, hasLydya],
 	);
 	const store = stores?.find((s) => s.id === storeId) ?? null;
-	const needsStore = !storesError && stores?.length === 0;
+	const needsStore = hasLydya && !storesError && stores?.length === 0;
+	const canAllow = hasLydya ? !!storeId : anyExtraOn;
 	const label = request?.label ?? 'This app';
 	// "An app on your computer" starts a sentence; inside one it reads "the app".
 	const inSentence = request?.loopback ? 'the app' : label;
@@ -265,10 +293,28 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 			if (!(await stillSignedIn())) return;
 			const payload: Record<string, unknown> = { approve };
 			if (approve) {
-				payload.storeId = storeId;
-				payload.scopes = Object.entries(chosen)
+				const lydyaScopes = Object.entries(chosen)
 					.filter(([, on]) => on)
 					.map(([scope]) => scope);
+				if (!multi) {
+					// Only LYDYA: the same body as before.
+					payload.storeId = storeId;
+					payload.scopes = lydyaScopes;
+				} else {
+					const products: { product: string; scopes: string[]; targetId?: string }[] = [];
+					if (hasLydya) {
+						products.push({
+							product: 'LYDYA',
+							scopes: lydyaScopes.filter((scope) => scope !== 'offline_access'),
+							targetId: storeId,
+						});
+					}
+					for (const item of extras) {
+						if (extraOn[item.product]) products.push({ product: item.product, scopes: item.scopes });
+					}
+					payload.products = products;
+					payload.scopes = lydyaScopes.includes('offline_access') ? ['offline_access'] : [];
+				}
 				if (useCode) payload.code = code.trim();
 				else payload.password = password;
 			}
@@ -416,11 +462,12 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 
 							<div className='flex flex-col gap-2.5'>
 								<h1 className='m-0 font-[family-name:var(--font-jost)] font-normal text-[22px] md:text-[26px] leading-[1.25] text-balance'>
-									{label} wants to connect to your LYDYA store
+									{multi ? `${label} wants to connect to your ISCE account` : `${label} wants to connect to your LYDYA store`}
 								</h1>
 								<p className='m-0 text-sm leading-[1.55] text-[#A1A1AA]'>
-									It will act for you{user?.firstName ? `, ${user.firstName},` : ''} only in the store you pick, and
-									only in the ways you switch on.
+									{multi
+										? `It will act for you${user?.firstName ? `, ${user.firstName},` : ''} only in the products you leave switched on, and only in the ways you allow.`
+										: `It will act for you${user?.firstName ? `, ${user.firstName},` : ''} only in the store you pick, and only in the ways you switch on.`}
 								</p>
 								{request.loopback && (
 									<p className='m-0 text-[13px] leading-[1.55] text-[#E9C85B]'>
@@ -431,15 +478,17 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 								)}
 							</div>
 
-							<StorePicker
-								stores={stores ?? []}
-								error={storesError}
-								storeId={storeId}
-								onPick={setStoreId}
-								disabled={phase === 'confirm'}
-								label={inSentence}
-								onSwitchAccount={() => goSignIn(true)}
-							/>
+							{hasLydya && (
+								<StorePicker
+									stores={stores ?? []}
+									error={storesError}
+									storeId={storeId}
+									onPick={setStoreId}
+									disabled={phase === 'confirm'}
+									label={inSentence}
+									onSwitchAccount={() => goSignIn(true)}
+								/>
+							)}
 
 							<div className='p-[18px] rounded-[14px] bg-[#0E1A14] border border-[#1E3A2C] flex flex-col gap-2.5'>
 								<span className='flex items-center gap-2 text-sm font-semibold text-[#BFF2D9]'>
@@ -478,7 +527,7 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 						<section className='flex-[1.25_1_400px] min-w-0 flex flex-col gap-1.5'>
 							{phase === 'ready' ? (
 								<>
-									<h2 className='m-0 mb-1 text-sm font-semibold'>{label} will be able to</h2>
+									{hasLydya && <h2 className='m-0 mb-1 text-sm font-semibold'>{label} will be able to</h2>}
 									{shown.map((permission, index) => (
 										<label
 											key={permission.scope}
@@ -499,6 +548,28 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 													setChosen((current) => ({ ...current, [permission.scope]: event.target.checked }))
 												}
 												className="appearance-none flex-none w-11 h-[26px] m-0 rounded-full bg-[#3A3A40] relative cursor-pointer transition-colors checked:bg-[#3DDC97] disabled:opacity-55 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3DDC97] after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:size-5 after:rounded-full after:bg-[#F4F4F5] after:transition-[left] checked:after:left-[21px]"
+											/>
+										</label>
+									))}
+
+									{extras.map((item) => (
+										<label key={item.product} className='flex items-start gap-3.5 py-3 mt-2 border-t border-[#222226] cursor-pointer'>
+											<span className='flex-1 min-w-0 flex flex-col gap-1'>
+												<span className='text-sm font-semibold'>Also connect {item.label}</span>
+												{item.scopes.map((scope) => (
+													<span key={scope} className='text-xs text-[#8E8E96]'>
+														{EXTRA_PERMISSIONS[scope]?.title ?? `Use ${item.label} for you`}
+														{EXTRA_PERMISSIONS[scope]?.note ? `. ${EXTRA_PERMISSIONS[scope].note}` : ''}
+													</span>
+												))}
+											</span>
+											<input
+												type='checkbox'
+												role='switch'
+												aria-label={`Connect ${item.label}`}
+												checked={!!extraOn[item.product]}
+												onChange={(event) => setExtraOn((current) => ({ ...current, [item.product]: event.target.checked }))}
+												className="appearance-none flex-none w-11 h-[26px] m-0 rounded-full bg-[#3A3A40] relative cursor-pointer transition-colors checked:bg-[#3DDC97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3DDC97] after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:size-5 after:rounded-full after:bg-[#F4F4F5] after:transition-[left] checked:after:left-[21px]"
 											/>
 										</label>
 									))}
@@ -529,7 +600,7 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 										) : (
 											<button
 												type='button'
-												disabled={busy || !storeId}
+												disabled={busy || !canAllow}
 												onClick={() => {
 													setError('');
 													setPhase('confirm');
@@ -541,7 +612,9 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 										)}
 									</div>
 									<p className='m-0 mt-2.5 text-[13px] leading-[1.55] text-[#8E8E96]'>
-										We&apos;ll email you about this connection. Disconnect any time in LYDYA › AI assistants.
+										{multi
+											? "We'll email you about this connection. Disconnect any time from the AI assistants page of each product."
+											: "We'll email you about this connection. Disconnect any time in LYDYA › AI assistants."}
 									</p>
 								</>
 							) : (
@@ -551,7 +624,9 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 										<p className='m-0 text-[15px] leading-[1.55] text-[#A1A1AA]'>
 											{useCode
 												? `Enter the code we emailed to ${user?.email}.`
-												: `Enter your ISCE password to let ${inSentence} into ${store?.name ?? 'your store'}.`}
+												: multi || !hasLydya
+													? `Enter your ISCE password to let ${inSentence} into your account.`
+													: `Enter your ISCE password to let ${inSentence} into ${store?.name ?? 'your store'}.`}
 										</p>
 									</div>
 
