@@ -42,6 +42,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 			body.scopes = input.scopes.filter((scope) => typeof scope === 'string').slice(0, 20);
 		}
 		if (typeof input.storeId === 'string') body.storeId = input.storeId;
+		if (Array.isArray(input.products)) {
+			// One entry per product: its name, its permissions and what it is limited to.
+			body.products = input.products.slice(0, 5).map((item: any) => ({
+				product: typeof item?.product === 'string' ? item.product : '',
+				scopes: Array.isArray(item?.scopes)
+					? item.scopes.filter((scope: unknown) => typeof scope === 'string').slice(0, 20)
+					: [],
+				...(typeof item?.targetId === 'string' ? { targetId: item.targetId } : {}),
+			}));
+		}
 		if (typeof input.password === 'string' && input.password) body.password = input.password;
 		else if (typeof input.code === 'string' && input.code.trim()) body.code = input.code.trim();
 	}
