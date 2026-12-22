@@ -180,6 +180,10 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 	const [extraOn, setExtraOn] = useState<Record<string, boolean>>({});
 	// The permissions of the other products: only the required one starts on.
 	const [extraScopeOn, setExtraScopeOn] = useState<Record<string, boolean>>({});
+	// LYDYA is a switch like the other products (docs/specs/isce-mcp-no-store.md).
+	const [lydyaOn, setLydyaOn] = useState(true);
+	// With no store yet: let the assistant help plan one (it cannot open one).
+	const [planOn, setPlanOn] = useState(true);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState('');
 
@@ -243,6 +247,8 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 			setStores(list);
 			setStoresError(listError);
 			setStoreId(list.length === 1 ? list[0].id : '');
+			// With other products in the request, planning help is opt-in; on its own it is the whole point.
+			setPlanOn(!(info.products ?? []).some((p) => p.product !== 'LYDYA'));
 			setChosen(
 				Object.fromEntries(
 					PERMISSIONS.filter((p) => info.scopes.includes(p.scope)).map((p) => [p.scope, p.on]),
@@ -287,13 +293,24 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 	const extras = useMemo(() => (request?.products ?? []).filter((p) => p.product !== 'LYDYA'), [request]);
 	const multi = extras.length > 0;
 	const anyExtraOn = extras.some((p) => extraOn[p.product]);
-	const shown = useMemo(
-		() => (request && hasLydya ? PERMISSIONS.filter((p) => request.scopes.includes(p.scope)) : []),
-		[request, hasLydya],
-	);
 	const store = stores?.find((s) => s.id === storeId) ?? null;
-	const needsStore = hasLydya && !storesError && stores?.length === 0;
-	const canAllow = hasLydya ? !!storeId : anyExtraOn;
+	const noStore = hasLydya && !storesError && stores?.length === 0;
+	// Planning help is offered only if isce-auth knows it; an older one keeps the old "create a store first" page.
+	const canPlan = noStore && !!request?.scopes.includes('lydya.guide');
+	const needsStore = noStore && !canPlan;
+	// The store permissions are shown only while LYDYA is on and there is a store to work in.
+	const lydyaActive = hasLydya && !noStore && (!multi || lydyaOn);
+	const planActive = canPlan && planOn;
+	const shown = useMemo(
+		() =>
+			request && hasLydya
+				? PERMISSIONS.filter(
+						(p) => request.scopes.includes(p.scope) && (lydyaActive || p.scope === 'offline_access'),
+					)
+				: [],
+		[request, hasLydya, lydyaActive],
+	);
+	const canAllow = (lydyaActive && !!storeId) || planActive || anyExtraOn;
 	const label = request?.label ?? 'This app';
 	// "An app on your computer" starts a sentence; inside one it reads "the app".
 	const inSentence = request?.loopback ? 'the app' : label;
@@ -319,18 +336,21 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 				const lydyaScopes = Object.entries(chosen)
 					.filter(([, on]) => on)
 					.map(([scope]) => scope);
-				if (!multi) {
-					// Only LYDYA: the same body as before.
+				if (!multi && !noStore) {
+					// Only LYDYA, with a store: the same body as before.
 					payload.storeId = storeId;
 					payload.scopes = lydyaScopes;
 				} else {
 					const products: { product: string; scopes: string[]; targetId?: string }[] = [];
-					if (hasLydya) {
+					if (lydyaActive) {
 						products.push({
 							product: 'LYDYA',
 							scopes: lydyaScopes.filter((scope) => scope !== 'offline_access'),
 							targetId: storeId,
 						});
+					} else if (planActive) {
+						// No store: planning help only. It reaches no store and cannot open one.
+						products.push({ product: 'LYDYA', scopes: ['lydya.guide'] });
 					}
 					for (const item of extras) {
 						if (extraOn[item.product]) {
@@ -508,6 +528,7 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 
 							{hasLydya && (
 								<StorePicker
+									canPlan={canPlan}
 									stores={stores ?? []}
 									error={storesError}
 									storeId={storeId}
@@ -555,7 +576,41 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 						<section className='flex-[1.25_1_400px] min-w-0 flex flex-col gap-1.5'>
 							{phase === 'ready' ? (
 								<>
-									{hasLydya && <h2 className='m-0 mb-1 text-sm font-semibold'>{label} will be able to</h2>}
+									{hasLydya && multi && !noStore && (
+										<label className='flex items-center gap-3.5 pb-3 cursor-pointer'>
+											<span className='flex-1 min-w-0 text-sm font-semibold'>Use LYDYA for you</span>
+											<input
+												type='checkbox'
+												role='switch'
+												aria-label='Connect LYDYA'
+												checked={lydyaOn}
+												onChange={(event) => setLydyaOn(event.target.checked)}
+												className={SWITCH_CLASS}
+											/>
+										</label>
+									)}
+									{canPlan && (
+										<div className='flex flex-col mb-1'>
+											<label className='flex items-center gap-3.5 py-2.5 cursor-pointer'>
+												<span className='flex-1 min-w-0 flex flex-col gap-0.5'>
+													<span className='text-sm font-semibold'>Help me plan a LYDYA store</span>
+													<span className='text-xs text-[#8E8E96]'>
+														You have no store yet. {inSentence} can suggest names, categories and a first product list.
+														It cannot open a store or see anything of yours on LYDYA.
+													</span>
+												</span>
+												<input
+													type='checkbox'
+													role='switch'
+													aria-label='Help me plan a store'
+													checked={planOn}
+													onChange={(event) => setPlanOn(event.target.checked)}
+													className={SWITCH_CLASS}
+												/>
+											</label>
+										</div>
+									)}
+									{lydyaActive && <h2 className='m-0 mb-1 text-sm font-semibold'>{label} will be able to</h2>}
 									{shown.map((permission, index) => (
 										<label
 											key={permission.scope}
@@ -675,7 +730,7 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 										<p className='m-0 text-[15px] leading-[1.55] text-[#A1A1AA]'>
 											{useCode
 												? `Enter the code we emailed to ${user?.email}.`
-												: multi || !hasLydya
+												: multi || !hasLydya || noStore
 													? `Enter your ISCE password to let ${inSentence} into your account.`
 													: `Enter your ISCE password to let ${inSentence} into ${store?.name ?? 'your store'}.`}
 										</p>
@@ -803,7 +858,9 @@ function StorePicker({
 	disabled,
 	label,
 	onSwitchAccount,
+	canPlan,
 }: {
+	canPlan: boolean;
 	stores: Store[];
 	error: string;
 	storeId: string;
@@ -825,10 +882,21 @@ function StorePicker({
 			<div className='flex flex-col gap-2'>
 				<span className='text-[13px] font-medium text-[#A1A1AA]'>Store</span>
 				<div className='p-4 rounded-xl border border-[#5C4D14] bg-[#1C1808] flex flex-col gap-1.5'>
-					<p className='m-0 text-[15px] font-semibold'>Create a store first</p>
+					<p className='m-0 text-[15px] font-semibold'>{canPlan ? 'No LYDYA store yet' : 'Create a store first'}</p>
 					<p className='m-0 text-[13px] leading-[1.55] text-[#A1A1AA]'>
-						This account doesn&apos;t have a LYDYA store. Create one, then connect {label} again. Is your store on
-						another account?{' '}
+						{canPlan ? (
+							<>
+								You can still connect. Open your store on LYDYA when you are ready, then connect {label} again to
+								let it work in the store.{' '}
+								<a href={`${LYDYA_WEB}/set-up`} className='underline underline-offset-2 text-[#F4F4F5]'>
+									Open a store
+								</a>
+								.
+							</>
+						) : (
+							<>This account doesn&apos;t have a LYDYA store. Create one, then connect {label} again.</>
+						)}{' '}
+						Is your store on another account?{' '}
 						<button
 							type='button'
 							onClick={onSwitchAccount}
