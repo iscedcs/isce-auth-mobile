@@ -31,7 +31,7 @@ function sameSitePath(requested: string, target: URL): string {
  * ?url=https://attacker.example would receive a live code for the
  * signed-in user (ENG-373).
  *
- * Usage: GET /api/auth/launch?url=https://gada.isce.tech&redirect=/
+ * Usage: GET /api/auth/launch?url=https://gada.isce.app&redirect=/
  */
 export async function GET(req: Request) {
 	try {
