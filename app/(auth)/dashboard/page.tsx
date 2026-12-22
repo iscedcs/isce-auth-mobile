@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { getRedirect } from "@/lib/auth-flow";
 import { getSafeRedirect } from "@/lib/safe-redirect";
+import { csrfFetch } from "@/lib/csrf-client";
 import { DeleteAccountDialog } from "@/components/forms/delete-account-dialog";
 
 const ICON_MAP: any = {
@@ -74,7 +75,14 @@ export default function DashboardPage() {
   };
 
   const handleLogout = async () => {
-    await fetch("/api/logout", { method: "POST" });
+    try {
+      const res = await csrfFetch("/api/logout", { method: "POST" });
+      if (!res.ok) throw new Error(`logout ${res.status}`);
+    } catch {
+      // Stay put: going to sign-in while the cookies are still set looks signed out but isn't.
+      window.alert("We couldn't sign you out. Please try again.");
+      return;
+    }
     router.replace("/sign-in?prompt=login");
   };
 
