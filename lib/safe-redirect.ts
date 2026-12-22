@@ -1,5 +1,5 @@
 import { BUSINESS_URL } from "@/lib/const";
-import { PRODUCTS } from "@/lib/products";
+import { PREVIOUS_PRODUCT_URLS, PRODUCTS } from "@/lib/products";
 
 function toOrigin(url: string): string | null {
   try {
@@ -14,14 +14,15 @@ function toOrigin(url: string): string | null {
 /**
  * Origins allowed to receive an SSO redirect, compared by exact origin
  * (scheme + host + port) — no prefix, suffix or wildcard matching. That is
- * this app, NEXT_PUBLIC_ALLOWED_APP_ORIGINS, and the apps the dashboard
- * and business sign-in launch directly.
+ * this app, NEXT_PUBLIC_ALLOWED_APP_ORIGINS, the apps the dashboard
+ * and business sign-in launch directly, and those apps' previous addresses.
  */
 export function getAllowedAppOrigins(): string[] {
   const origins = [
     process.env.NEXT_PUBLIC_URL,
     ...(process.env.NEXT_PUBLIC_ALLOWED_APP_ORIGINS ?? "").split(","),
     ...PRODUCTS.map((product) => product.url),
+    ...PREVIOUS_PRODUCT_URLS,
     BUSINESS_URL,
   ]
     .map((value) => (value?.trim() ? toOrigin(value.trim()) : null))
