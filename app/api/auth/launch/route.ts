@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { authLogger } from '@/lib/auth-logger';
 import { isAllowedAppOrigin } from '@/lib/safe-redirect';
 import { getLaunchClientId } from '@/lib/launch-clients';
+import { ssoSessionsOn } from '@/lib/sso-sessions';
 
 /**
  * The page the product's callback should send the user to next, kept on
@@ -95,6 +96,7 @@ export async function GET(req: Request) {
 
 		const cookieStore = await cookies();
 		const token = cookieStore.get('isce_auth_token')?.value;
+		const refreshCookie = cookieStore.get('isce_refresh_token')?.value;
 
 		if (!token) {
 			authLogger.warn(
@@ -135,7 +137,14 @@ export async function GET(req: Request) {
 				'Content-Type': 'application/json',
 				Authorization: `Bearer ${token}`,
 			},
-			body: JSON.stringify(clientId ? { clientId } : {}),
+			body: JSON.stringify({
+				...(clientId ? { clientId } : {}),
+				// Ties the product's sign-in to this browser's session, so ending
+				// the session ends the product too (single sign-on sessions).
+				...(ssoSessionsOn() && refreshCookie ?
+					{ sessionRefreshToken: refreshCookie }
+				:	{}),
+			}),
 		});
 
 		if (!codeRes.ok) {
