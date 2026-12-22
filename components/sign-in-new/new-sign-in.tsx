@@ -8,7 +8,7 @@ import {
 	rememberAccount,
 } from '@/lib/remembered-account';
 import { useRouter } from 'next/navigation';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
 	hasAccount,
 	sendCode,
@@ -28,19 +28,33 @@ import { Busy, CodeStep, EmailStep, PasswordStep } from './steps';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/**
+ * Set just before we send an already signed-in person on to a product. If they
+ * are back here within this window the product refused the hand-off, so show
+ * the form instead of sending them round again.
+ */
+const CONTINUE_KEY = 'isce_sso_continue_at';
+const CONTINUE_WINDOW_MS = 30_000;
+
 type Step = 'email' | 'password' | 'code';
 
 export default function NewSignIn({
 	callbackUrl,
 	urlEmail,
 	forceLogin,
+	autoContinue = true,
 }: {
 	callbackUrl: string | null;
 	urlEmail: string;
 	forceLogin: boolean;
+	/** False switches the "already signed in, carry on" step off (SSO_CONTINUE=off). */
+	autoContinue?: boolean;
 }) {
 	const router = useRouter();
 	const [step, setStep] = useState<Step>('email');
+	// A product sent them here and they may already be signed in: look before
+	// showing a form (docs/specs/isce-single-sign-on.md, quick win B).
+	const [continuing, setContinuing] = useState(() => autoContinue && !!callbackUrl && !forceLogin);
 	const [email, setEmail] = useState(() =>
 		EMAIL.test(urlEmail.trim()) ? urlEmail.trim() : '',
 	);
@@ -52,6 +66,31 @@ export default function NewSignIn({
 	const working = useRef(false);
 
 	const product = useMemo(() => productFor(callbackUrl), [callbackUrl]);
+
+	useEffect(() => {
+		if (!continuing) return;
+		let leaving = false;
+		(async () => {
+			try {
+				const last = Number(sessionStorage.getItem(CONTINUE_KEY) ?? 0);
+				if (Date.now() - last < CONTINUE_WINDOW_MS) return;
+				const res = await fetch('/api/auth/session', { cache: 'no-store' });
+				if (!res.ok) return;
+				const body = await res.json();
+				if (!body?.authenticated) return;
+				const next = destinationAfterSignIn(callbackUrl, body.user?.userType, window.location.origin);
+				// Only a hand-off to a product; the dashboard has its own redirect.
+				if (!next.fullLoad) return;
+				sessionStorage.setItem(CONTINUE_KEY, String(Date.now()));
+				leaving = true;
+				window.location.href = next.url;
+			} catch {
+				// Not signed in, or the check failed: show the form.
+			}
+		})().finally(() => {
+			if (!leaving) setContinuing(false);
+		});
+	}, [continuing, callbackUrl]);
 
 	const withParams = (path: string, withEmail?: string) => {
 		const params = new URLSearchParams();
@@ -157,6 +196,16 @@ export default function NewSignIn({
 			if (code.length < 6) throw new SignInError('Enter all 6 digits from your email.');
 			return finish(await signInWithCode(email, code));
 		});
+
+	if (continuing) {
+		return (
+			<Frame showProducts={false}>
+				<p className='text-center text-[15px] text-[#A1A1AA]'>
+					{product ? `Taking you to ${product.name}…` : 'Taking you back…'}
+				</p>
+			</Frame>
+		);
+	}
 
 	return (
 		<Frame showProducts={step === 'email'}>
