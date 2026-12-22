@@ -39,6 +39,7 @@ export default async function SignInPage({
         callbackUrl={callbackUrl}
         urlEmail={typeof params.email === "string" ? params.email : ""}
         forceLogin={params.prompt === "login"}
+        autoContinue={process.env.SSO_CONTINUE !== "off"}
       />
     );
   }
