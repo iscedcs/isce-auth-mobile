@@ -77,7 +77,7 @@ const CATALOGUE: {
     urls: {
       local: "http://localhost:3323",
       test: "https://test-events.isce.app",
-      production: "https://gada.isce.tech",
+      production: "https://gada.isce.app",
     },
   },
   {
