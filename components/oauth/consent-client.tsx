@@ -114,8 +114,22 @@ const PERMISSIONS: Permission[] = [
 /** What each non-LYDYA scope means, in plain words. GADA and LYNCON add theirs as they ship. */
 const EXTRA_PERMISSIONS: Record<string, { title: string; note: string }> = {
 	'gada.read': { title: 'See your GADA events and sales', note: 'Look only. Nothing is changed.' },
-	'lyncon.read': { title: 'See your LYNCON card and contacts', note: 'Look only. Nothing is changed.' },
+	'lyncon.read': {
+		title: 'See your LYNCON cards, links, videos, files, forms and statistics',
+		note: 'Look only. Nothing is changed. Works on all your profiles.',
+	},
+	'lyncon.content': {
+		title: 'Add, edit, hide and reorder links, socials, videos and card details',
+		note: 'Never your card address, wallets, plan or paired cards.',
+	},
+	'lyncon.contacts': {
+		title: 'See people who left their details, and form answers',
+		note: 'Their names, emails and phone numbers. They did not agree to an AI reading them, so leave it off unless you need it.',
+	},
 };
+
+const SWITCH_CLASS =
+	"appearance-none flex-none w-11 h-[26px] m-0 rounded-full bg-[#3A3A40] relative cursor-pointer transition-colors checked:bg-[#3DDC97] disabled:opacity-55 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3DDC97] after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:size-5 after:rounded-full after:bg-[#F4F4F5] after:transition-[left] checked:after:left-[21px]";
 
 const AUTH_API = process.env.NEXT_PUBLIC_AUTH_API_URL;
 
@@ -164,6 +178,8 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 	const [storeId, setStoreId] = useState('');
 	const [chosen, setChosen] = useState<Record<string, boolean>>({});
 	const [extraOn, setExtraOn] = useState<Record<string, boolean>>({});
+	// The permissions of the other products: only the required one starts on.
+	const [extraScopeOn, setExtraScopeOn] = useState<Record<string, boolean>>({});
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState('');
 
@@ -235,6 +251,13 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 			setExtraOn(
 				Object.fromEntries(
 					(info.products ?? []).filter((p) => p.product !== 'LYDYA').map((p) => [p.product, true]),
+				),
+			);
+			setExtraScopeOn(
+				Object.fromEntries(
+					(info.products ?? [])
+						.filter((p) => p.product !== 'LYDYA')
+						.flatMap((p) => p.scopes.map((scope) => [scope, scope === p.required] as const)),
 				),
 			);
 			setPhase('ready');
@@ -310,7 +333,12 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 						});
 					}
 					for (const item of extras) {
-						if (extraOn[item.product]) products.push({ product: item.product, scopes: item.scopes });
+						if (extraOn[item.product]) {
+							products.push({
+								product: item.product,
+								scopes: item.scopes.filter((scope) => scope === item.required || extraScopeOn[scope]),
+							});
+						}
 					}
 					payload.products = products;
 					payload.scopes = lydyaScopes.includes('offline_access') ? ['offline_access'] : [];
@@ -553,25 +581,48 @@ export default function ConsentClient({ requestId }: { requestId: string }) {
 									))}
 
 									{extras.map((item) => (
-										<label key={item.product} className='flex items-start gap-3.5 py-3 mt-2 border-t border-[#222226] cursor-pointer'>
-											<span className='flex-1 min-w-0 flex flex-col gap-1'>
-												<span className='text-sm font-semibold'>Also connect {item.label}</span>
-												{item.scopes.map((scope) => (
-													<span key={scope} className='text-xs text-[#8E8E96]'>
-														{EXTRA_PERMISSIONS[scope]?.title ?? `Use ${item.label} for you`}
-														{EXTRA_PERMISSIONS[scope]?.note ? `. ${EXTRA_PERMISSIONS[scope].note}` : ''}
-													</span>
-												))}
-											</span>
-											<input
-												type='checkbox'
-												role='switch'
-												aria-label={`Connect ${item.label}`}
-												checked={!!extraOn[item.product]}
-												onChange={(event) => setExtraOn((current) => ({ ...current, [item.product]: event.target.checked }))}
-												className="appearance-none flex-none w-11 h-[26px] m-0 rounded-full bg-[#3A3A40] relative cursor-pointer transition-colors checked:bg-[#3DDC97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3DDC97] after:content-[''] after:absolute after:top-[3px] after:left-[3px] after:size-5 after:rounded-full after:bg-[#F4F4F5] after:transition-[left] checked:after:left-[21px]"
-											/>
-										</label>
+										<div key={item.product} className='flex flex-col mt-2 border-t border-[#222226]'>
+											<label className='flex items-center gap-3.5 py-3 cursor-pointer'>
+												<span className='flex-1 min-w-0 text-sm font-semibold'>Also connect {item.label}</span>
+												<input
+													type='checkbox'
+													role='switch'
+													aria-label={`Connect ${item.label}`}
+													checked={!!extraOn[item.product]}
+													onChange={(event) => setExtraOn((current) => ({ ...current, [item.product]: event.target.checked }))}
+													className={SWITCH_CLASS}
+												/>
+											</label>
+											{extraOn[item.product] &&
+												item.scopes.map((scope) => {
+													const locked = scope === item.required;
+													return (
+														<label
+															key={scope}
+															className={`flex items-center gap-3.5 py-2.5 ${locked ? '' : 'cursor-pointer'}`}
+														>
+															<span className='flex-1 min-w-0 flex flex-col gap-0.5'>
+																<span className='text-sm font-medium'>
+																	{EXTRA_PERMISSIONS[scope]?.title ?? `Use ${item.label} for you`}
+																</span>
+																{EXTRA_PERMISSIONS[scope]?.note && (
+																	<span className='text-xs text-[#8E8E96]'>{EXTRA_PERMISSIONS[scope].note}</span>
+																)}
+															</span>
+															<input
+																type='checkbox'
+																role='switch'
+																checked={locked ? true : !!extraScopeOn[scope]}
+																disabled={locked}
+																onChange={(event) =>
+																	setExtraScopeOn((current) => ({ ...current, [scope]: event.target.checked }))
+																}
+																className={SWITCH_CLASS}
+															/>
+														</label>
+													);
+												})}
+										</div>
 									))}
 
 									{store?.role === 'STAFF' && (
