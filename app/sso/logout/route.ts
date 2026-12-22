@@ -100,5 +100,18 @@ export async function GET(req: Request) {
 		maxAge: 0,
 	});
 
+	// The refresh token and the logged-in flag keep this site's session alive:
+	// /api/auth/session refreshes from the refresh token, so leaving it behind
+	// signed the person straight back in after a product's Logout.
+	res.cookies.set('isce_refresh_token', '', {
+		path: '/',
+		maxAge: 0,
+	});
+
+	res.cookies.set('isce_logged_in', '', {
+		path: '/',
+		maxAge: 0,
+	});
+
 	return res;
 }
