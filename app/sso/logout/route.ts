@@ -2,6 +2,13 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getSafeRedirect } from '@/lib/safe-redirect';
 import { endThisBrowsersSession, ssoSessionsOn } from '@/lib/sso-sessions';
+import {
+	CHAIN_COOKIE,
+	buildHops,
+	chainCookieOptions,
+	encodeChain,
+	frontChannelOn,
+} from '@/lib/sso-chain';
 
 // Get allowed origins from environment variable
 function getAllowedOrigins(): string[] {
@@ -60,12 +67,15 @@ export async function GET(req: Request) {
 	let callbackUrl = `${authBase}/sign-in?prompt=login&redirect=${encodeURIComponent(
 		redirectParam,
 	)}`;
+	let chain: string | null = null;
+	let chainApps: string[] = [];
 
 	// Single sign-on sessions: end this browser's session at isce-auth (before
 	// the cookies below are cleared) and land on the signed-out page. A failed
 	// call changes nothing for the person; the tokens die at their next refresh.
 	if (ssoSessionsOn() && (await cookies()).get('isce_refresh_token')) {
 		const apps = await endThisBrowsersSession();
+		chainApps = apps;
 		const safe = getSafeRedirect(redirectParam);
 		const next = new URL('/signed-out', authBase);
 		if (safe) next.searchParams.set('redirect', safe);
@@ -73,7 +83,21 @@ export async function GET(req: Request) {
 		callbackUrl = next.toString();
 	}
 
+	// Sign-out that takes effect straight away: walk the browser through the other
+	// ISCE apps so each clears its own cookies before the signed-out page. The app
+	// being signed out of has already cleared its own. This does not depend on what
+	// isce-auth knew about the session (see CLEARING_PRODUCT_IDS).
+	if (frontChannelOn()) {
+		const safe = getSafeRedirect(redirectParam);
+		const hops = buildHops(safe ? new URL(safe).origin : null);
+		if (hops.length) {
+			chain = encodeChain({ hops, apps: chainApps, redirect: safe });
+			callbackUrl = new URL('/sso/chain', authBase).toString();
+		}
+	}
+
 	const res = NextResponse.redirect(callbackUrl);
+	if (chain) res.cookies.set(CHAIN_COOKIE, chain, chainCookieOptions());
 
 	// Add CORS headers
 	const corsHeaders = getCorsHeaders(origin);

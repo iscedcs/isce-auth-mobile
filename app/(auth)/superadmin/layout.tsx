@@ -61,14 +61,16 @@ export default function SuperAdminLayout({
   }, [pathname]);
 
   const handleLogout = async () => {
+    let chain = false;
     try {
       const res = await csrfFetch("/api/logout", { method: "POST" });
       if (!res.ok) throw new Error(`logout ${res.status}`);
+      chain = (await res.json().catch(() => null))?.chain === true;
     } catch {
       window.alert("We couldn't sign you out. Please try again.");
       return;
     }
-    window.location.href = "/sign-in?prompt=login";
+    window.location.href = chain ? "/sso/chain" : "/sign-in?prompt=login";
   };
 
   if (loading) {
