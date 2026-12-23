@@ -96,13 +96,21 @@ export default function DashboardPage() {
   const handleLogout = async () => {
     setConfirmLogout(false);
     let apps: string[] = [];
+    let chain = false;
     try {
       const res = await csrfFetch("/api/logout", { method: "POST" });
       if (!res.ok) throw new Error(`logout ${res.status}`);
-      apps = (await res.json().catch(() => null))?.apps ?? [];
+      const body = await res.json().catch(() => null);
+      apps = body?.apps ?? [];
+      chain = body?.chain === true;
     } catch {
       // Stay put: going to sign-in while the cookies are still set looks signed out but isn't.
       window.alert("We couldn't sign you out. Please try again.");
+      return;
+    }
+    // Each other app clears its own cookies on the way to the signed-out page.
+    if (chain) {
+      window.location.assign("/sso/chain");
       return;
     }
     router.replace(
