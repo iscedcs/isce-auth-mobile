@@ -81,7 +81,6 @@ export default function SuperAdminUsersPage() {
       setUsers(userList);
       setHasMore(userList.length === PAGE_SIZE);
     } catch (err) {
-      console.error("Failed to fetch users:", err);
       setUsers([]);
     } finally {
       setLoading(false);

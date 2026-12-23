@@ -41,6 +41,7 @@ export default function ResetPasswordPage() {
 		const response = await AuthService.resetPasswordWithCode(
 			resetCode!,
 			password,
+			email ?? undefined,
 		);
 
 		if (response.success) {

@@ -1,5 +1,7 @@
 import SignUpDesktop from "@/components/auth/desktop/signUpDesktop";
 import SignUpMobile from "@/components/auth/mobile/signUpMobile";
+import { showsNewSignUp } from "@/components/sign-in-new/design-switch";
+import NewSignUp from "@/components/sign-in-new/new-sign-up";
 import Responsive from "@/components/shared/responsive";
 import type { Metadata } from "next";
 import { Suspense } from "react";
@@ -24,6 +26,20 @@ export default async function SignUpPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
+
+  if (showsNewSignUp(params.design)) {
+    const text = (key: string) =>
+      typeof params[key] === "string" ? (params[key] as string) : "";
+    return (
+      <NewSignUp
+        callbackUrl={
+          text("callbackUrl") || text("redirect") || text("redirect_uri") || text("url") || null
+        }
+        urlEmail={text("email")}
+        urlReferral={text("ref") || text("referralCode") || text("referralUsername")}
+      />
+    );
+  }
 
   return (
     <Responsive

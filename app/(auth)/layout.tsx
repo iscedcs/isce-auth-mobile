@@ -24,11 +24,10 @@ function AuthLayoutInner({
 
 			const safe = getSafeRedirect(raw);
 			if (safe) {
-				console.log('Captured redirect:', safe);
 				sessionStorage.setItem('redirect_hint', safe);
 			}
-		} catch (e) {
-			console.log('Redirect capture skipped');
+		} catch {
+			// Nothing to show; the page carries on.
 		}
 	}, [search]);
 

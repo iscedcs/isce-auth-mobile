@@ -255,7 +255,6 @@ export default function SignInClient({ callbackUrl }: Props) {
 						:	undefined,
 				},
 			);
-			console.error('Sign in error:', error);
 			toast.error('Unexpected error occurred. Please try again.');
 		} finally {
 			setIsLoading(false);
@@ -267,10 +266,8 @@ export default function SignInClient({ callbackUrl }: Props) {
 		setIsLoading(true);
 		try {
 			// Future implementation for Google OAuth
-			console.log('Google sign in - to be implemented');
 			toast.info('Google sign-in will be available soon!');
 		} catch (error) {
-			console.error('Google sign in error:', error);
 			toast.error('Google sign-in failed. Please try again.');
 		} finally {
 			setIsLoading(false);
@@ -280,10 +277,8 @@ export default function SignInClient({ callbackUrl }: Props) {
 		setIsLoading(true);
 		try {
 			// Future implementation for Apple OAuth
-			console.log('Apple sign in - to be implemented');
 			toast.info('Apple sign-in will be available soon!');
 		} catch (error) {
-			console.error('Apple sign in error:', error);
 			toast.error('Apple sign-in failed. Please try again.');
 		} finally {
 			setIsLoading(false);

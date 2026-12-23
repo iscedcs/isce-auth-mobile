@@ -95,15 +95,6 @@ export function ResetPasswordStep({
   };
 
   const handleSubmit = (data: ResetPasswordWithCodeFormData) => {
-    console.log("=== RESET PASSWORD SUBMISSION ===");
-    console.log("Form data:", {
-      ...data,
-      resetCode: data.resetCode,
-      password: "[HIDDEN]",
-      confirmPassword: "[HIDDEN]",
-    });
-    console.log("Reset code length:", data.resetCode.length);
-    console.log("Email:", email);
 
     onSubmit(data);
   };

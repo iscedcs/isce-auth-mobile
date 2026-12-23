@@ -18,12 +18,16 @@ interface GoogleAddressFieldProps {
   value?: string;
   onChange: (address: string) => void;
   onSelectAddress?: (details: GoogleAddress) => void;
+  id?: string;
+  className?: string;
 }
 
 export default function GoogleAddressField({
   value = "",
   onChange,
   onSelectAddress,
+  id,
+  className = "border-r-0 border-t-0 border-b border-white/20 border-l-0 pl-[40px] py-[25px] rounded-none placeholder:text-[18px]",
 }: GoogleAddressFieldProps) {
   const [inputValue, setInputValue] = useState(value);
   const [suggestions, setSuggestions] = useState<
@@ -97,11 +101,12 @@ export default function GoogleAddressField({
   return (
     <div className="relative">
       <Input
+        id={id}
         type="text"
         placeholder="Enter your address"
         value={inputValue}
         onChange={handleInputChange}
-        className="border-r-0 border-t-0 border-b border-white/20 border-l-0 pl-[40px] py-[25px] rounded-none placeholder:text-[18px]"
+        className={className}
       />
       {suggestions.length > 0 && (
         <ul className="absolute left-0 right-0 bg-neutral-900 border border-white/10 rounded-lg mt-2 max-h-52 overflow-auto z-50">

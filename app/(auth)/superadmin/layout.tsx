@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useSuperAdmin } from "@/hooks/use-superadmin";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { csrfFetch } from "@/lib/csrf-client";
 import {
   LayoutDashboard,
   Users,
@@ -60,7 +61,13 @@ export default function SuperAdminLayout({
   }, [pathname]);
 
   const handleLogout = async () => {
-    await fetch("/api/logout", { method: "POST" });
+    try {
+      const res = await csrfFetch("/api/logout", { method: "POST" });
+      if (!res.ok) throw new Error(`logout ${res.status}`);
+    } catch {
+      window.alert("We couldn't sign you out. Please try again.");
+      return;
+    }
     window.location.href = "/sign-in?prompt=login";
   };
 

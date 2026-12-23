@@ -54,13 +54,8 @@ export function OtpVerificationStep({
   };
 
   const handleResendCode = async () => {
-    console.log("=== RESEND CODE DEBUG ===");
-    console.log("Resend button clicked - NOT continue button");
-    console.log("isLoading (Continue):", isLoading);
-    console.log("isResending (Resend):", isResending);
 
     if (isResending || isLoading) {
-      console.log("Resend blocked - already in progress");
       return;
     }
 
@@ -68,8 +63,8 @@ export function OtpVerificationStep({
 
     try {
       await onResendCode();
-    } catch (error) {
-      console.error("Resend code error:", error);
+    } catch {
+      // Nothing to show; the page carries on.
     } finally {
       setIsResending(false);
     }

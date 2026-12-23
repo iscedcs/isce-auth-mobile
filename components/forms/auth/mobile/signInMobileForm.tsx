@@ -322,7 +322,6 @@ export default function MobileSignInForm({ callbackUrl }: Props) {
 						e instanceof Error ? e.stack?.slice(0, 200) : undefined,
 				},
 			);
-			console.error('Mobile sign-in error:', e);
 			toast.error('An unexpected error occurred. Please try again.');
 		} finally {
 			setIsLoading(false);

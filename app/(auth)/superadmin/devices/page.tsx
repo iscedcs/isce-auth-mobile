@@ -140,7 +140,6 @@ export default function SuperAdminDevicesPage() {
 			setTotalPages(data?.meta?.totalPages ?? 1);
 			setTotal(data?.meta?.total ?? deviceList.length);
 		} catch (err) {
-			console.error('Failed to fetch devices:', err);
 			setDevices([]);
 		} finally {
 			setLoading(false);
@@ -196,7 +195,6 @@ export default function SuperAdminDevicesPage() {
 			setUserSearchResults(users);
 			setShowUserDropdown(users.length > 0);
 		} catch (err) {
-			console.error('User search failed:', err);
 			setUserSearchResults([]);
 		} finally {
 			setUserSearchLoading(false);
@@ -270,7 +268,6 @@ export default function SuperAdminDevicesPage() {
 				);
 			}
 		} catch (err) {
-			console.error('Reassign error:', err);
 			setReassignError('Network error — please try again');
 		} finally {
 			setReassigning(false);

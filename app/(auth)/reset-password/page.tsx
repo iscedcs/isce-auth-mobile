@@ -91,7 +91,11 @@ export default function ResetPasswordPage() {
 
     setResetLoading(true);
     try {
-      const res = await AuthService.resetPasswordWithCode(code, password);
+      const res = await AuthService.resetPasswordWithCode(
+        code,
+        password,
+        sessionStorage.getItem("rp_email") ?? undefined,
+      );
       if (res.success) {
         sessionStorage.removeItem("rp_reset_code");
         sessionStorage.removeItem("rp_email");

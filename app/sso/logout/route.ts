@@ -1,4 +1,7 @@
 import { NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
+import { getSafeRedirect } from '@/lib/safe-redirect';
+import { endThisBrowsersSession, ssoSessionsOn } from '@/lib/sso-sessions';
 
 // Get allowed origins from environment variable
 function getAllowedOrigins(): string[] {
@@ -54,9 +57,21 @@ export async function GET(req: Request) {
 
 	// Build callback
 	const authBase = process.env.NEXT_PUBLIC_URL!;
-	const callbackUrl = `${authBase}/sign-in?prompt=login&redirect=${encodeURIComponent(
+	let callbackUrl = `${authBase}/sign-in?prompt=login&redirect=${encodeURIComponent(
 		redirectParam,
 	)}`;
+
+	// Single sign-on sessions: end this browser's session at isce-auth (before
+	// the cookies below are cleared) and land on the signed-out page. A failed
+	// call changes nothing for the person; the tokens die at their next refresh.
+	if (ssoSessionsOn() && (await cookies()).get('isce_refresh_token')) {
+		const apps = await endThisBrowsersSession();
+		const safe = getSafeRedirect(redirectParam);
+		const next = new URL('/signed-out', authBase);
+		if (safe) next.searchParams.set('redirect', safe);
+		if (apps.length) next.searchParams.set('apps', apps.join(','));
+		callbackUrl = next.toString();
+	}
 
 	const res = NextResponse.redirect(callbackUrl);
 
@@ -96,6 +111,19 @@ export async function GET(req: Request) {
 	});
 
 	res.cookies.set('isce_auth_token', '', {
+		path: '/',
+		maxAge: 0,
+	});
+
+	// The refresh token and the logged-in flag keep this site's session alive:
+	// /api/auth/session refreshes from the refresh token, so leaving it behind
+	// signed the person straight back in after a product's Logout.
+	res.cookies.set('isce_refresh_token', '', {
+		path: '/',
+		maxAge: 0,
+	});
+
+	res.cookies.set('isce_logged_in', '', {
 		path: '/',
 		maxAge: 0,
 	});
