@@ -67,6 +67,11 @@ const CATALOGUE: {
   active: boolean;
   shownIn: AppEnv[];
   urls: Record<AppEnv, string>;
+  /**
+   * Older addresses of the product that sign-in may still send people back
+   * to while they move, compared by exact origin like `urls`.
+   */
+  previousUrls?: Partial<Record<AppEnv, string[]>>;
 }[] = [
   {
     id: "gada",
@@ -89,7 +94,12 @@ const CATALOGUE: {
     urls: {
       local: "http://localhost:3154",
       test: "https://test-connect.isce.app",
-      production: "https://isce.app/dashboard",
+      production: "https://lyncon.isce.app/dashboard",
+    },
+    // LYNCON moved from isce.app to lyncon.isce.app. isce.app forwards to it,
+    // but a deployment still running on isce.app has to finish its sign-ins.
+    previousUrls: {
+      production: ["https://isce.app"],
     },
   },
   {
@@ -120,6 +130,11 @@ const CATALOGUE: {
     },
   },
 ];
+
+/** Older addresses of the products shown here (see `previousUrls`). */
+export const PREVIOUS_PRODUCT_URLS: string[] = CATALOGUE.filter((product) =>
+  product.shownIn.includes(APP_ENV),
+).flatMap((product) => product.previousUrls?.[APP_ENV] ?? []);
 
 export const PRODUCTS: Product[] = CATALOGUE.filter((product) =>
   product.shownIn.includes(APP_ENV),

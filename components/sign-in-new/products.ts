@@ -15,6 +15,7 @@ export const MARKS = {
 const HOSTS: Record<string, ProductMark> = {
 	'isce.app': MARKS.lyncon,
 	'www.isce.app': MARKS.lyncon,
+	'lyncon.isce.app': MARKS.lyncon,
 	'test-connect.isce.app': MARKS.lyncon,
 	'localhost:3154': MARKS.lyncon,
 	'gada.isce.tech': MARKS.gada,
