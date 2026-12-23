@@ -20,6 +20,14 @@ import { getRedirect } from "@/lib/auth-flow";
 import { getSafeRedirect } from "@/lib/safe-redirect";
 import { csrfFetch } from "@/lib/csrf-client";
 import { DeleteAccountDialog } from "@/components/forms/delete-account-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 const ICON_MAP: any = {
   contact: Contact,
@@ -74,16 +82,34 @@ export default function DashboardPage() {
     window.location.href = launchUrl;
   };
 
+  // Single sign-on sessions: signing out ends every ISCE app on this browser,
+  // so ask first (screen B). Off, the button works as it always did.
+  const [sessionsOn, setSessionsOn] = useState(false);
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  useEffect(() => {
+    fetch("/api/sessions")
+      .then((r) => r.json())
+      .then((d) => setSessionsOn(d?.enabled === true))
+      .catch(() => {});
+  }, []);
+
   const handleLogout = async () => {
+    setConfirmLogout(false);
+    let apps: string[] = [];
     try {
       const res = await csrfFetch("/api/logout", { method: "POST" });
       if (!res.ok) throw new Error(`logout ${res.status}`);
+      apps = (await res.json().catch(() => null))?.apps ?? [];
     } catch {
       // Stay put: going to sign-in while the cookies are still set looks signed out but isn't.
       window.alert("We couldn't sign you out. Please try again.");
       return;
     }
-    router.replace("/sign-in?prompt=login");
+    router.replace(
+      sessionsOn
+        ? `/signed-out${apps.length ? `?apps=${encodeURIComponent(apps.join(","))}` : ""}`
+        : "/sign-in?prompt=login",
+    );
   };
 
   const fullName =
@@ -104,7 +130,7 @@ export default function DashboardPage() {
         </div>
 
         <button
-          onClick={handleLogout}
+          onClick={() => (sessionsOn ? setConfirmLogout(true) : handleLogout())}
           className="flex items-center gap-2 border px-3 py-2 rounded-lg border-white/20 hover:bg-white/10 transition"
         >
           <LogOut className="w-4 h-4" />
@@ -182,6 +208,15 @@ export default function DashboardPage() {
 
       {/* Account Actions */}
       <div className="mt-10 pt-6 border-t border-white/10 flex flex-col gap-4">
+        {sessionsOn && (
+          <button
+            onClick={() => router.push("/sessions")}
+            className="flex items-center gap-2 text-sm text-white/60 hover:text-white transition w-fit"
+          >
+            <Shield className="w-4 h-4" />
+            Where you&apos;re signed in
+          </button>
+        )}
         <button
           onClick={() => router.push("/reset-password")}
           className="flex items-center gap-2 text-sm text-white/60 hover:text-white transition w-fit"
@@ -202,6 +237,32 @@ export default function DashboardPage() {
         open={showDeleteDialog}
         onOpenChange={setShowDeleteDialog}
       />
+
+      <Dialog open={confirmLogout} onOpenChange={setConfirmLogout}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Sign out of all ISCE apps?</DialogTitle>
+            <DialogDescription>
+              You&apos;ll be signed out of LYNCON, GADA, Fiscus and LYDYA on
+              this browser.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <button
+              onClick={() => setConfirmLogout(false)}
+              className="px-4 py-2 rounded-lg border border-white/20 hover:bg-white/10"
+            >
+              Cancel
+            </button>
+            <button
+              onClick={handleLogout}
+              className="px-4 py-2 rounded-lg bg-white text-black hover:bg-white/90"
+            >
+              Sign out
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Footer */}
       <div className="mt-auto pt-10 text-center text-white/40 text-sm">
