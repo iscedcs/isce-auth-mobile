@@ -1,6 +1,13 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
-import { callSessions, ssoSessionsOn } from '@/lib/sso-sessions';
+import { callSessions, ssoSessionsOn, thisBrowsersApps } from '@/lib/sso-sessions';
+import {
+	CHAIN_COOKIE,
+	buildHops,
+	chainCookieOptions,
+	encodeChain,
+	frontChannelOn,
+} from '@/lib/sso-chain';
 
 /**
  * End one other session (`{ sessionId }`) or all of them (`{ everywhere: true }`).
@@ -17,6 +24,8 @@ export async function POST(req: Request) {
 	if (!!sessionId === everywhere) {
 		return NextResponse.json({ error: 'Bad request' }, { status: 400 });
 	}
+	// This browser's apps, read before the session is ended, to clear them too.
+	const apps = everywhere && frontChannelOn() ? await thisBrowsersApps() : [];
 	const result = await callSessions(
 		'end',
 		everywhere ? { everywhere: true } : { sessionId },
@@ -24,7 +33,15 @@ export async function POST(req: Request) {
 	if (!result.ok) {
 		return NextResponse.json({ error: 'Could not end it' }, { status: result.status === 401 ? 401 : 502 });
 	}
-	const res = NextResponse.json({ success: true });
+	const hops = everywhere && frontChannelOn() ? buildHops(apps) : [];
+	const res = NextResponse.json({ success: true, chain: hops.length > 0 });
+	if (hops.length) {
+		res.cookies.set(
+			CHAIN_COOKIE,
+			encodeChain({ hops, apps, redirect: null }),
+			chainCookieOptions(),
+		);
+	}
 	if (everywhere) {
 		// This browser's session was one of them.
 		const store = await cookies();

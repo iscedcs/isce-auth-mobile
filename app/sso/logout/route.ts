@@ -2,6 +2,13 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { getSafeRedirect } from '@/lib/safe-redirect';
 import { endThisBrowsersSession, ssoSessionsOn } from '@/lib/sso-sessions';
+import {
+	CHAIN_COOKIE,
+	buildHops,
+	chainCookieOptions,
+	encodeChain,
+	frontChannelOn,
+} from '@/lib/sso-chain';
 
 // Get allowed origins from environment variable
 function getAllowedOrigins(): string[] {
@@ -60,6 +67,7 @@ export async function GET(req: Request) {
 	let callbackUrl = `${authBase}/sign-in?prompt=login&redirect=${encodeURIComponent(
 		redirectParam,
 	)}`;
+	let chain: string | null = null;
 
 	// Single sign-on sessions: end this browser's session at isce-auth (before
 	// the cookies below are cleared) and land on the signed-out page. A failed
@@ -71,9 +79,22 @@ export async function GET(req: Request) {
 		if (safe) next.searchParams.set('redirect', safe);
 		if (apps.length) next.searchParams.set('apps', apps.join(','));
 		callbackUrl = next.toString();
+
+		// Sign-out that takes effect straight away: walk the browser through the
+		// other apps so each clears its own cookies before the signed-out page.
+		// The app being signed out of has already cleared its own.
+		if (frontChannelOn()) {
+			const skip = safe ? new URL(safe).origin : null;
+			const hops = buildHops(apps, skip);
+			if (hops.length) {
+				chain = encodeChain({ hops, apps, redirect: safe });
+				callbackUrl = new URL('/sso/chain', authBase).toString();
+			}
+		}
 	}
 
 	const res = NextResponse.redirect(callbackUrl);
+	if (chain) res.cookies.set(CHAIN_COOKIE, chain, chainCookieOptions());
 
 	// Add CORS headers
 	const corsHeaders = getCorsHeaders(origin);

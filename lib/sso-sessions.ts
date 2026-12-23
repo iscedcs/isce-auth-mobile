@@ -121,6 +121,17 @@ export function knownProductNames(names: unknown): string[] {
 	);
 }
 
+/** The app names this browser's session had sign-ins for (empty when unknown). */
+export async function thisBrowsersApps(): Promise<string[]> {
+	if (!ssoSessionsOn()) return [];
+	const refreshToken = await ownRefreshToken();
+	if (!refreshToken) return [];
+	const listed = await callSessions('list', { refreshToken }, false);
+	if (!listed.ok) return [];
+	const mine = (listed.body.sessions ?? []).find((s: any) => s.current);
+	return knownProductNames(mine?.apps);
+}
+
 /**
  * Ends this browser's session at isce-auth, before its cookies are cleared.
  * Returns the app names that were signed in (for the signed-out page). Never

@@ -66,7 +66,12 @@ export default function SessionsPage() {
 				body: JSON.stringify(body),
 			});
 			if (!res.ok) throw new Error(String(res.status));
-			if (body.everywhere) return router.replace('/signed-out');
+			if (body.everywhere) {
+				// With the sign-out chain on, each other app clears its own cookies on the way.
+				const done = await res.json().catch(() => null);
+				if (done?.chain) return window.location.assign('/sso/chain');
+				return router.replace('/signed-out');
+			}
 			await load();
 		} catch {
 			setError("We couldn't sign that out. Please try again.");
