@@ -33,7 +33,7 @@ export async function POST(req: Request) {
 	if (!result.ok) {
 		return NextResponse.json({ error: 'Could not end it' }, { status: result.status === 401 ? 401 : 502 });
 	}
-	const hops = everywhere && frontChannelOn() ? buildHops(apps) : [];
+	const hops = everywhere && frontChannelOn() ? buildHops() : [];
 	const res = NextResponse.json({ success: true, chain: hops.length > 0 });
 	if (hops.length) {
 		res.cookies.set(

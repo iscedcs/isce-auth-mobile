@@ -26,7 +26,7 @@ export async function POST() {
 
 	// Single sign-on: tell the page to walk through the other apps so each clears
 	// its own cookies (/sso/chain), when that is switched on.
-	const hops = frontChannelOn() ? buildHops(apps) : [];
+	const hops = frontChannelOn() ? buildHops() : [];
 	const res = NextResponse.json({ success: true, apps, chain: hops.length > 0 });
 	if (hops.length) {
 		res.cookies.set(

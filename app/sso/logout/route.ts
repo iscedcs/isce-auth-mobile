@@ -68,28 +68,31 @@ export async function GET(req: Request) {
 		redirectParam,
 	)}`;
 	let chain: string | null = null;
+	let chainApps: string[] = [];
 
 	// Single sign-on sessions: end this browser's session at isce-auth (before
 	// the cookies below are cleared) and land on the signed-out page. A failed
 	// call changes nothing for the person; the tokens die at their next refresh.
 	if (ssoSessionsOn() && (await cookies()).get('isce_refresh_token')) {
 		const apps = await endThisBrowsersSession();
+		chainApps = apps;
 		const safe = getSafeRedirect(redirectParam);
 		const next = new URL('/signed-out', authBase);
 		if (safe) next.searchParams.set('redirect', safe);
 		if (apps.length) next.searchParams.set('apps', apps.join(','));
 		callbackUrl = next.toString();
+	}
 
-		// Sign-out that takes effect straight away: walk the browser through the
-		// other apps so each clears its own cookies before the signed-out page.
-		// The app being signed out of has already cleared its own.
-		if (frontChannelOn()) {
-			const skip = safe ? new URL(safe).origin : null;
-			const hops = buildHops(apps, skip);
-			if (hops.length) {
-				chain = encodeChain({ hops, apps, redirect: safe });
-				callbackUrl = new URL('/sso/chain', authBase).toString();
-			}
+	// Sign-out that takes effect straight away: walk the browser through the other
+	// ISCE apps so each clears its own cookies before the signed-out page. The app
+	// being signed out of has already cleared its own. This does not depend on what
+	// isce-auth knew about the session (see CLEARING_PRODUCT_IDS).
+	if (frontChannelOn()) {
+		const safe = getSafeRedirect(redirectParam);
+		const hops = buildHops(safe ? new URL(safe).origin : null);
+		if (hops.length) {
+			chain = encodeChain({ hops, apps: chainApps, redirect: safe });
+			callbackUrl = new URL('/sso/chain', authBase).toString();
 		}
 	}
 

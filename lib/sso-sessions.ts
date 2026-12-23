@@ -115,10 +115,15 @@ export async function ownRefreshToken(): Promise<string | undefined> {
  */
 export function knownProductNames(names: unknown): string[] {
 	if (!Array.isArray(names)) return [];
-	const ours = new Set(PRODUCTS.map((p) => p.name));
-	return Array.from(
-		new Set(names.filter((n): n is string => typeof n === 'string' && ours.has(n))),
-	);
+	// isce-auth names its clients like "Store Web (LYDYA)"; show the product's own name.
+	const found: string[] = [];
+	for (const n of names) {
+		if (typeof n !== 'string') continue;
+		const lower = n.toLowerCase();
+		const product = PRODUCTS.find((p) => lower === p.name.toLowerCase() || lower.includes(`(${p.name.toLowerCase()})`));
+		if (product && !found.includes(product.name)) found.push(product.name);
+	}
+	return found;
 }
 
 /** The app names this browser's session had sign-ins for (empty when unknown). */

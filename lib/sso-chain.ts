@@ -10,6 +10,16 @@ export const CHAIN_COOKIE_SECONDS = 60;
 export const MAX_HOPS = 6;
 const CLEAR_PATH = '/auth/sso-clear';
 
+/**
+ * Products that ship /auth/sso-clear. The chain visits all of them, not only the
+ * ones isce-auth says were signed in: LYNCON signs in without an OAuth client (so
+ * it never shows in that list), client names do not match product names, and
+ * older sign-ins are not linked to the browser session. A hop to an app the
+ * person was not signed in to just clears nothing. Add a product here when its
+ * /auth/sso-clear is live.
+ */
+export const CLEARING_PRODUCT_IDS = ['connect', 'store'];
+
 export function frontChannelOn(): boolean {
 	return (
 		process.env.SSO_SESSIONS === 'on' && process.env.SSO_FRONT_CHANNEL === 'on'
@@ -29,6 +39,7 @@ export type ChainState = {
 function clearUrls(): Map<string, string> {
 	const map = new Map<string, string>();
 	for (const p of PRODUCTS) {
+		if (!CLEARING_PRODUCT_IDS.includes(p.id)) continue;
 		try {
 			const url = new URL(CLEAR_PATH, p.url);
 			map.set(url.toString(), p.name);
@@ -40,15 +51,14 @@ function clearUrls(): Map<string, string> {
 }
 
 /**
- * Clear URLs for the apps that were signed in, one per product, skipping the
- * app the person signed out from (it already cleared its own cookies).
- * Unknown names are dropped; at most MAX_HOPS are returned.
+ * Clear URLs for every product that has one, in product order, skipping the app
+ * the person signed out from (it already cleared its own cookies).
+ * At most MAX_HOPS are returned.
  */
-export function buildHops(apps: string[], skipOrigin?: string | null): string[] {
-	const wanted = new Set(apps);
+export function buildHops(skipOrigin?: string | null): string[] {
 	const hops: string[] = [];
 	for (const p of PRODUCTS) {
-		if (!wanted.has(p.name)) continue;
+		if (!CLEARING_PRODUCT_IDS.includes(p.id)) continue;
 		let url: URL;
 		try {
 			url = new URL(CLEAR_PATH, p.url);
