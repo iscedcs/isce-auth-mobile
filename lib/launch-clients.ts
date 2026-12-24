@@ -7,12 +7,21 @@
  * list of `origin=clientId`, for example:
  *   https://test-wallet.isce.app=wallet-web,https://test-connect.isce.app=connect-web
  *
+ * SSO_CLIENT_IDS_EXTRA takes the same format and is added on top (its entry wins
+ * for an origin listed in both). It exists so an app can be added where the main
+ * variable is write-only and cannot be read back to append to it.
+ *
  * An origin with no entry keeps the old, unbound behaviour. Add an app here
  * only once its callback already sends its client credentials to /auth/token,
  * otherwise redeeming its bound code fails with a 401.
  */
 export function getLaunchClientMap(
-	raw: string | undefined = process.env.SSO_CLIENT_IDS,
+	raw: string | undefined = [
+		process.env.SSO_CLIENT_IDS,
+		process.env.SSO_CLIENT_IDS_EXTRA,
+	]
+		.filter(Boolean)
+		.join(','),
 ): Map<string, string> {
 	const map = new Map<string, string>();
 	for (const pair of (raw ?? '').split(',')) {
