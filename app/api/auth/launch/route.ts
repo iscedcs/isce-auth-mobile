@@ -4,6 +4,7 @@ import { authLogger } from '@/lib/auth-logger';
 import { isAllowedAppOrigin } from '@/lib/safe-redirect';
 import { getLaunchClientId } from '@/lib/launch-clients';
 import { ssoSessionsOn } from '@/lib/sso-sessions';
+import { launchSignInUrl } from '@/lib/launch-sign-in';
 
 /**
  * The page the product's callback should send the user to next, kept on
@@ -104,7 +105,7 @@ export async function GET(req: Request) {
 				'No auth token in cookies — redirecting to sign-in',
 			);
 			const authBase = process.env.NEXT_PUBLIC_URL!;
-			return NextResponse.redirect(`${authBase}/sign-in?prompt=login`);
+			return NextResponse.redirect(launchSignInUrl(authBase, target));
 		}
 
 		authLogger.log(
@@ -159,7 +160,7 @@ export async function GET(req: Request) {
 				body: errorBody?.slice(0, 300),
 			});
 			const authBase = process.env.NEXT_PUBLIC_URL!;
-			return NextResponse.redirect(`${authBase}/sign-in?prompt=login`);
+			return NextResponse.redirect(launchSignInUrl(authBase, target));
 		}
 
 		const { code } = await codeRes.json();
