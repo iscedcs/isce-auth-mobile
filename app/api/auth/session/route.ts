@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { authLogger } from '@/lib/auth-logger';
+import { isSessionEnded } from '@/lib/ended-sessions';
 
 /**
  * Returns the decoded JWT payload from the httpOnly cookie.
@@ -65,6 +66,12 @@ export async function GET() {
 			}
 		} else {
 			authLogger.log('SESSION', `No access token — will attempt refresh`);
+		}
+
+		// Signed out on another device: the refresh below is refused and the
+		// cookies are cleared.
+		if (!needsRefresh && (await isSessionEnded(payload?.sid))) {
+			needsRefresh = true;
 		}
 
 		// Auto-refresh if access token is expired/missing but refresh token exists
