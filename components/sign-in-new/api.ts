@@ -18,6 +18,18 @@ export interface SignedIn {
 	refreshToken: string | null;
 }
 
+/** The password or email code was right, and the account also asks for an authenticator code. */
+export interface SecondStepNeeded {
+	challengeId: string;
+}
+
+function secondStepIn(answer: Answer): SecondStepNeeded | null {
+	const { twoFactorRequired, challengeId } = answer.body ?? {};
+	return answer.ok && twoFactorRequired === true && typeof challengeId === 'string'
+		? { challengeId }
+		: null;
+}
+
 interface Answer {
 	ok: boolean;
 	status: number;
@@ -59,9 +71,11 @@ export async function hasAccount(email: string): Promise<boolean> {
 export async function signInWithPassword(
 	email: string,
 	password: string,
-): Promise<SignedIn> {
-	const answer = await post('/auth/signin', { email, password });
+): Promise<SignedIn | SecondStepNeeded> {
+	const answer = await post('/auth/signin', { email, password, twoFactor: 'supported' });
 	if (answer.status === 429) throw new SignInError(TOO_MANY);
+	const secondStep = secondStepIn(answer);
+	if (secondStep) return secondStep;
 	const data = answer.body?.data;
 	const accessToken = data?.accessToken ?? data?.token;
 	if (answer.ok && typeof accessToken === 'string') {
@@ -89,9 +103,14 @@ export async function sendCode(email: string): Promise<void> {
 	if (!answer.ok) throw new SignInError("We couldn't send a code. Try again.");
 }
 
-export async function signInWithCode(email: string, code: string): Promise<SignedIn> {
-	const answer = await post('/auth/signin-with-code', { email, code });
+export async function signInWithCode(
+	email: string,
+	code: string,
+): Promise<SignedIn | SecondStepNeeded> {
+	const answer = await post('/auth/signin-with-code', { email, code, twoFactor: 'supported' });
 	if (answer.status === 429) throw new SignInError(TOO_MANY);
+	const secondStep = secondStepIn(answer);
+	if (secondStep) return secondStep;
 	if (answer.ok && typeof answer.body?.token === 'string') {
 		return {
 			accessToken: answer.body.token,
@@ -103,6 +122,31 @@ export async function signInWithCode(email: string, code: string): Promise<Signe
 	throw new SignInError(
 		message || "That code didn't work. Check it, or ask for a new one.",
 	);
+}
+
+/**
+ * The second step, through this site's own route because it holds the "don't
+ * ask again" cookie. With no code it tries only that cookie, and answers null
+ * when a code is needed.
+ */
+export async function passSecondStep(
+	challengeId: string,
+	typed?: { code?: string; backupCode?: string; rememberDevice: boolean },
+): Promise<SignedIn | null> {
+	let res: Response;
+	try {
+		res = await csrfFetch('/api/auth/two-factor', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ challengeId, ...typed }),
+		});
+	} catch {
+		throw new SignInError(OFFLINE);
+	}
+	const body = await res.json().catch(() => null);
+	if (res.ok && typeof body?.accessToken === 'string') return body;
+	if (res.ok && body?.needsCode) return null;
+	throw new SignInError(body?.error || "That code didn't work. Try again.");
 }
 
 /** The two password-reset calls today's screens make, sent the same way. */

@@ -1,4 +1,4 @@
-import { ChevronDown, Mail } from 'lucide-react';
+import { ChevronDown, Mail, ShieldCheck } from 'lucide-react';
 import Link from 'next/link';
 import { FormEvent, useState } from 'react';
 import type { RememberedAccount } from '@/lib/remembered-account';
@@ -259,6 +259,109 @@ export function CodeStep({
 			<p className='text-center text-sm'>
 				<button type='button' onClick={onPassword} className={`${LINK} cursor-pointer`}>
 					Use your password instead
+				</button>
+			</p>
+		</>
+	);
+}
+
+/** After the password or email code, for people with two-factor authentication on. */
+export function TwoFactorStep({
+	email,
+	account,
+	busy,
+	error,
+	onClearError,
+	onSubmit,
+	onStartAgain,
+}: {
+	email: string;
+	account: RememberedAccount | null;
+	busy: Busy;
+	error: string;
+	onClearError: () => void;
+	onSubmit: (typed: { code?: string; backupCode?: string; rememberDevice: boolean }) => void;
+	onStartAgain: () => void;
+}) {
+	const [backup, setBackup] = useState(false);
+	const [value, setValue] = useState('');
+	const [remember, setRemember] = useState(true);
+	const submit = (typed: string) =>
+		onSubmit({ [backup ? 'backupCode' : 'code']: typed.trim(), rememberDevice: remember });
+
+	return (
+		<>
+			<EmailPill email={email} account={account} onChange={onStartAgain} />
+
+			<StepIcon>
+				<ShieldCheck className='size-6' />
+			</StepIcon>
+
+			<Heading title={backup ? 'Use a backup code' : 'Enter your code'}>
+				{backup
+					? 'Enter one of the 10 codes you saved when you turned on two-factor authentication. Each works once.'
+					: 'Open your authenticator app and enter the 6-digit code for ISCE.'}
+			</Heading>
+
+			<form
+				noValidate
+				onSubmit={(e: FormEvent) => {
+					e.preventDefault();
+					submit(value);
+				}}
+				className='flex flex-col gap-5 sm:gap-6'
+			>
+				<div className='flex flex-col gap-2.5'>
+					<label htmlFor={backup ? 'backup-code' : 'code'} className='text-sm font-medium'>
+						{backup ? 'Backup code' : 'Authenticator code'}
+					</label>
+					{backup ? (
+						<input
+							id='backup-code'
+							autoFocus
+							autoComplete='off'
+							autoCapitalize='characters'
+							spellCheck={false}
+							maxLength={20}
+							placeholder='ABCDE-23456'
+							value={value}
+							onChange={(e) => setValue(e.target.value)}
+							aria-invalid={!!error}
+							aria-describedby={error ? 'code-error' : undefined}
+							className={`${INPUT} font-mono tracking-widest`}
+						/>
+					) : (
+						<CodeBoxes value={value} onChange={setValue} onComplete={submit} error={error} />
+					)}
+					<ErrorLine id='code-error' message={error} />
+				</div>
+
+				<label className='flex cursor-pointer items-center gap-3 text-sm text-[#D4D4D8]'>
+					<input
+						type='checkbox'
+						checked={remember}
+						onChange={(e) => setRemember(e.target.checked)}
+						className='size-5 flex-none cursor-pointer accent-[#3DDC97]'
+					/>
+					Don&apos;t ask again on this device for 30 days
+				</label>
+
+				<PrimaryButton disabled={!!busy || value.trim().length < (backup ? 10 : 6)}>
+					{busy === 'signing-in' ? 'Signing in…' : 'Sign in'}
+				</PrimaryButton>
+			</form>
+
+			<p className='text-center text-sm'>
+				<button
+					type='button'
+					onClick={() => {
+						setBackup(!backup);
+						setValue('');
+						onClearError();
+					}}
+					className={`${LINK} cursor-pointer`}
+				>
+					{backup ? 'Use your authenticator app' : 'Use a backup code instead'}
 				</button>
 			</p>
 		</>

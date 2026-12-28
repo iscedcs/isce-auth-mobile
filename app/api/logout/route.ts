@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { forgetThisDevice } from '@/lib/two-factor';
 import { endThisBrowsersSession } from '@/lib/sso-sessions';
 import {
 	CHAIN_COOKIE,
@@ -13,6 +14,7 @@ export async function POST() {
 	// With single sign-on sessions on, end this browser's session at isce-auth
 	// first (every ISCE app it opened goes with it). Never blocks the sign-out.
 	const apps = await endThisBrowsersSession();
+	await forgetThisDevice();
 	const cookieStore = await cookies();
 
 	// Clear legacy auth cookies
