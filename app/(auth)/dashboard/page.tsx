@@ -2,23 +2,22 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { PRODUCTS } from "@/lib/products";
 import {
-  Calendar,
-  ShoppingBag,
-  Contact,
-  Briefcase,
-  Wallet,
-  LogOut,
-  User,
-  Shield, ShieldCheck,
-  Trash2,
+  ArrowUpRight,
+  ChevronRight,
   KeyRound,
+  Laptop,
+  LogOut,
+  Shield,
+  ShieldCheck,
+  type LucideIcon,
 } from "lucide-react";
+import { PRODUCTS, type Product } from "@/lib/products";
 import { getRedirect } from "@/lib/auth-flow";
 import { getSafeRedirect } from "@/lib/safe-redirect";
 import { csrfFetch } from "@/lib/csrf-client";
+import { Avatar, Frame, ProductIcon } from "@/components/sign-in-new/frame";
+import { MARKS, type ProductMark } from "@/components/sign-in-new/products";
 import { DeleteAccountDialog } from "@/components/forms/delete-account-dialog";
 import {
   Dialog,
@@ -29,12 +28,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-const ICON_MAP: any = {
-  contact: Contact,
-  briefcase: Briefcase,
-  calendar: Calendar,
-  "shopping-bag": ShoppingBag,
-  wallet: Wallet,
+/** How each product in lib/products.ts looks here, by its id. */
+const LOOKS: Record<string, { mark: ProductMark; about: string }> = {
+  gada: { mark: MARKS.gada, about: "Events and tickets" },
+  connect: { mark: MARKS.lyncon, about: "Your digital business card" },
+  store: { mark: MARKS.lydya, about: "Shop, or open your own store" },
+  wallet: { mark: MARKS.fiscus, about: "Send, receive and keep money" },
 };
 
 interface SessionUser {
@@ -46,33 +45,59 @@ interface SessionUser {
   userType?: string;
 }
 
+const FOCUS =
+  "outline-none focus-visible:ring-2 focus-visible:ring-[#3DDC97]";
+
 export default function DashboardPage() {
   const router = useRouter();
   const [user, setUser] = useState<SessionUser | null>(null);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
+  // Single sign-on sessions: signing out ends every ISCE app on this browser,
+  // so ask first (screen B). Off, the button works as it always did.
+  const [sessionsOn, setSessionsOn] = useState(false);
+  const [sessionCount, setSessionCount] = useState(0);
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  // Two-factor authentication: null until it is offered to this person.
+  const [twoFactor, setTwoFactor] = useState<"On" | "Off" | null>(null);
+  // The rows appear together, so nothing moves under a finger as they load.
+  const [rowsReady, setRowsReady] = useState(false);
+
   useEffect(() => {
-    async function checkSession() {
+    async function load() {
       try {
         const res = await fetch("/api/auth/session");
-        if (!res.ok) {
-          router.replace("/sign-in");
-          return;
-        }
-        const data = await res.json();
-        if (!data.authenticated) {
+        const data = res.ok ? await res.json() : null;
+        if (!data?.authenticated) {
           router.replace("/sign-in");
           return;
         }
         setUser(data.user);
       } catch {
         router.replace("/sign-in");
+        return;
       }
+      // After the session, which may have renewed the tokens these two use.
+      const sessions = fetch("/api/sessions")
+        .then((r) => r.json())
+        .then((d) => {
+          setSessionsOn(d?.enabled === true);
+          setSessionCount(d?.sessions?.length ?? 0);
+        })
+        .catch(() => {});
+      const secondFactor = fetch("/api/two-factor")
+        .then((r) => r.json())
+        .then((d) => {
+          if (d?.available === true) setTwoFactor(d.enabled ? "On" : "Off");
+        })
+        .catch(() => {});
+      await Promise.all([sessions, secondFactor]);
+      setRowsReady(true);
     }
-    checkSession();
+    void load();
   }, [router]);
 
-  const handleLaunch = (product: any) => {
+  const handleLaunch = (product: Product) => {
     if (!product.active || !user) return;
 
     const safe = getSafeRedirect(getRedirect()) || "/";
@@ -81,26 +106,6 @@ export default function DashboardPage() {
     const launchUrl = `/api/auth/launch?url=${encodeURIComponent(product.url)}&redirect=${encodeURIComponent(safe)}`;
     window.location.href = launchUrl;
   };
-
-  // Single sign-on sessions: signing out ends every ISCE app on this browser,
-  // so ask first (screen B). Off, the button works as it always did.
-  const [sessionsOn, setSessionsOn] = useState(false);
-  const [confirmLogout, setConfirmLogout] = useState(false);
-  useEffect(() => {
-    fetch("/api/sessions")
-      .then((r) => r.json())
-      .then((d) => setSessionsOn(d?.enabled === true))
-      .catch(() => {});
-  }, []);
-
-  // Two-factor authentication: the row shows only once it is switched on.
-  const [twoFactorOn, setTwoFactorOn] = useState(false);
-  useEffect(() => {
-    fetch("/api/two-factor")
-      .then((r) => r.json())
-      .then((d) => setTwoFactorOn(d?.available === true))
-      .catch(() => {});
-  }, []);
 
   const handleLogout = async () => {
     setConfirmLogout(false);
@@ -129,134 +134,163 @@ export default function DashboardPage() {
     );
   };
 
-  const fullName =
-    user?.firstName || user?.lastName
-      ? `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim()
-      : "ISCE User";
+  const fullName = `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim();
 
   return (
-    <div className="min-h-screen bg-black text-white p-6 flex flex-col">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <User className="w-10 h-10 text-white/70" />
-          <div>
-            <p className="font-semibold text-lg">{fullName}</p>
-            <p className="text-sm text-white/50">{user?.email}</p>
-          </div>
-        </div>
-
+    <Frame
+      wide
+      action={
         <button
+          type="button"
           onClick={() => (sessionsOn ? setConfirmLogout(true) : handleLogout())}
-          className="flex items-center gap-2 border px-3 py-2 rounded-lg border-white/20 hover:bg-white/10 transition"
+          className={`${FOCUS} flex h-10 cursor-pointer items-center gap-2 rounded-[10px] border border-[#3A3A40] px-3.5 text-sm font-medium hover:bg-[#1C1C1F]`}
         >
-          <LogOut className="w-4 h-4" />
-          Logout
+          <LogOut className="size-4" aria-hidden="true" />
+          Sign out
         </button>
-      </div>
-
-      <h1 className="text-3xl font-bold mb-2">ISCE Products</h1>
-
-      {/* Super Admin Banner */}
-      {user?.userType === "SUPER_ADMIN" && (
-        <a
-          href="/superadmin"
-          className="mb-4 flex items-center gap-3 p-4 border border-red-500/20 bg-red-500/5 rounded-xl hover:bg-red-500/10 transition group"
-        >
-          <div className="w-9 h-9 rounded-lg bg-red-500/20 border border-red-500/30 flex items-center justify-center">
-            <Shield className="w-4 h-4 text-red-400" />
-          </div>
-          <div className="flex-1">
-            <p className="font-medium text-sm text-red-300">
-              Super Admin Panel
-            </p>
-            <p className="text-xs text-white/40">
-              System overview, user management &amp; global settings
-            </p>
-          </div>
-          <span className="text-white/30 group-hover:text-white/60 transition text-sm">
-            →
-          </span>
-        </a>
-      )}
-      <p className="text-white/60 mb-2">
-        You’re signed in to your ISCE account. Choose where you want to
-        continue.
-      </p>
-      <p className="text-xs text-white/40 mb-8">
-        Clicking a product will open it and pass your secure access token so you
-        don’t have to log in again.
-      </p>
-
-      {/* Product Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {PRODUCTS.map((item) => {
-          const Icon = ICON_MAP[item.icon];
-
-          return (
-            <motion.div
-              key={item.id}
-              whileHover={{ scale: item.active ? 1.03 : 1 }}
-              whileTap={{ scale: item.active ? 0.98 : 1 }}
-              onClick={() => handleLaunch(item)}
-              className={`p-6 border rounded-xl bg-white/5 backdrop-blur-md cursor-pointer transition group
-                ${
-                  item.active
-                    ? "border-white/20 hover:border-white/40"
-                    : "border-white/10 opacity-40 cursor-not-allowed"
-                }
-              `}
-            >
-              <Icon
-                className={`w-10 h-10 mb-4 ${
-                  item.active ? "text-white" : "text-white/40"
-                }`}
-              />
-              <p className="font-semibold text-lg">{item.name}</p>
-              <p className="text-white/40 text-sm mt-1">
-                {item.active
-                  ? "Open product"
-                  : "Coming soon — not yet available"}
+      }
+    >
+      {/* Who is signed in */}
+      <div className="flex min-h-[60px] items-center gap-4 sm:min-h-[70px] sm:gap-5">
+        {user ? (
+          <>
+            <Avatar
+              picture={user.displayPicture}
+              label={fullName || user.email || "I"}
+              className="size-14 text-xl sm:size-16 sm:text-2xl"
+            />
+            <div className="min-w-0">
+              <h1 className="font-[family-name:var(--font-jost)] text-2xl leading-tight break-words sm:text-4xl">
+                {fullName || "Your account"}
+              </h1>
+              <p className="mt-0.5 truncate text-[15px] text-[#A1A1AA]">
+                {user.email}
               </p>
-            </motion.div>
-          );
-        })}
+            </div>
+          </>
+        ) : (
+          <>
+            <span className="size-14 flex-none animate-pulse rounded-full bg-[#1C1C1F] sm:size-16" />
+            <span className="h-8 w-48 animate-pulse rounded-lg bg-[#1C1C1F]" />
+            <span className="sr-only">Loading your account</span>
+          </>
+        )}
       </div>
 
-      {/* Account Actions */}
-      <div className="mt-10 pt-6 border-t border-white/10 flex flex-col gap-4">
-        {sessionsOn && (
-          <button
-            onClick={() => router.push("/sessions")}
-            className="flex items-center gap-2 text-sm text-white/60 hover:text-white transition w-fit"
+      <div className="mt-9 grid gap-9 sm:mt-11 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
+        <section aria-labelledby="apps">
+          <h2 id="apps" className="mb-3.5 text-[15px] font-medium text-[#D4D4D8]">
+            Your ISCE apps
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
+            {PRODUCTS.map((product) => {
+              const look = LOOKS[product.id];
+              return (
+                <button
+                  key={product.id}
+                  type="button"
+                  disabled={!product.active}
+                  onClick={() => handleLaunch(product)}
+                  className={`${FOCUS} group flex cursor-pointer items-center gap-4 rounded-[18px] border border-[#2A2A2E] bg-[#131315] p-4 text-left transition-colors enabled:hover:border-[#4A4A52] enabled:hover:bg-[#19191C] disabled:cursor-default disabled:opacity-50 sm:min-h-[188px] sm:flex-col sm:items-stretch sm:p-6`}
+                >
+                  <span className="flex flex-none items-start justify-between">
+                    {look && (
+                      <ProductIcon
+                        src={look.mark.icon}
+                        name={look.mark.name}
+                        className="size-12 !rounded-[12px] sm:size-14 sm:!rounded-[14px]"
+                      />
+                    )}
+                    <ArrowUpRight
+                      className="hidden size-5 text-[#6B6B73] transition-colors group-hover:text-white sm:block"
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <span className="min-w-0 flex-1 sm:flex sm:flex-col sm:justify-end">
+                    <span className="block text-[17px] font-semibold sm:text-lg">
+                      {product.name}
+                    </span>
+                    <span className="mt-0.5 block text-sm leading-snug text-[#A1A1AA]">
+                      {product.active ? look?.about : "Coming soon"}
+                    </span>
+                  </span>
+                  <ChevronRight
+                    className="size-5 flex-none text-[#6B6B73] sm:hidden"
+                    aria-hidden="true"
+                  />
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section aria-labelledby="account">
+          <h2
+            id="account"
+            className="mb-3.5 text-[15px] font-medium text-[#D4D4D8]"
           >
-            <Shield className="w-4 h-4" />
-            Where you&apos;re signed in
-          </button>
-        )}
-        {twoFactorOn && (
-          <button
-            onClick={() => router.push("/security")}
-            className="flex items-center gap-2 text-sm text-white/60 hover:text-white transition w-fit"
-          >
-            <ShieldCheck className="w-4 h-4" />
-            Two-factor authentication
-          </button>
-        )}
-        <button
-          onClick={() => router.push("/reset-password")}
-          className="flex items-center gap-2 text-sm text-white/60 hover:text-white transition w-fit"
-        >
-          <KeyRound className="w-4 h-4" />
-          Reset password
-        </button>
-        <button
-          onClick={() => setShowDeleteDialog(true)}
-          className="flex items-center gap-2 text-sm text-red-400 hover:text-red-300 transition w-fit"
-        >
-          <Trash2 className="w-4 h-4" />
-          Delete my account
-        </button>
+            Account and security
+          </h2>
+          {rowsReady ? (
+            <>
+              <div className="divide-y divide-[#2A2A2E] overflow-hidden rounded-[18px] border border-[#2A2A2E] bg-[#131315]">
+                {twoFactor && (
+                  <Row
+                    icon={ShieldCheck}
+                    title="Two-factor authentication"
+                    note={
+                      twoFactor === "On"
+                        ? "New devices need a code"
+                        : "Add a second lock"
+                    }
+                    badge={twoFactor}
+                    onClick={() => router.push("/security")}
+                  />
+                )}
+                {sessionsOn && (
+                  <Row
+                    icon={Laptop}
+                    title="Where you're signed in"
+                    note={
+                      sessionCount === 0
+                        ? "Your browsers and phones"
+                        : sessionCount === 1
+                          ? "Only this device"
+                          : `${sessionCount} devices`
+                    }
+                    onClick={() => router.push("/sessions")}
+                  />
+                )}
+                <Row
+                  icon={KeyRound}
+                  title="Password"
+                  note="Reset it with an emailed code"
+                  onClick={() => router.push("/reset-password")}
+                />
+                {user?.userType === "SUPER_ADMIN" && (
+                  <Row
+                    icon={Shield}
+                    title="Super admin panel"
+                    note="Users, reports and settings"
+                    onClick={() => router.push("/superadmin")}
+                  />
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowDeleteDialog(true)}
+                className={`${FOCUS} mt-4 cursor-pointer rounded px-1 py-1.5 text-sm text-[#8E8E96] hover:text-[#FF8A80]`}
+              >
+                Delete my account
+              </button>
+            </>
+          ) : (
+            <div
+              aria-hidden="true"
+              className="h-[231px] animate-pulse rounded-[18px] border border-[#2A2A2E] bg-[#131315]"
+            />
+          )}
+        </section>
       </div>
 
       <DeleteAccountDialog
@@ -265,35 +299,75 @@ export default function DashboardPage() {
       />
 
       <Dialog open={confirmLogout} onOpenChange={setConfirmLogout}>
-        <DialogContent>
+        <DialogContent className="rounded-[18px] border-[#2A2A2E] bg-[#131315] text-[#F4F4F5] sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Sign out of all ISCE apps?</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-[#A1A1AA]">
               You&apos;ll be signed out of LYNCON, GADA, Fiscus and LYDYA on
               this browser.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <button
+              type="button"
               onClick={() => setConfirmLogout(false)}
-              className="px-4 py-2 rounded-lg border border-white/20 hover:bg-white/10"
+              className={`${FOCUS} h-11 cursor-pointer rounded-[10px] border border-[#3A3A40] px-4 text-sm font-medium hover:bg-[#1C1C1F]`}
             >
               Cancel
             </button>
             <button
+              type="button"
               onClick={handleLogout}
-              className="px-4 py-2 rounded-lg bg-white text-black hover:bg-white/90"
+              className={`${FOCUS} h-11 cursor-pointer rounded-[10px] bg-[#F4F4F5] px-4 text-sm font-semibold text-[#0B0B0C] hover:bg-white`}
             >
               Sign out
             </button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </Frame>
+  );
+}
 
-      {/* Footer */}
-      <div className="mt-auto pt-10 text-center text-white/40 text-sm">
-        ISCE Digital Concept © {new Date().getFullYear()}
-      </div>
-    </div>
+function Row({
+  icon: Icon,
+  title,
+  note,
+  badge,
+  onClick,
+}: {
+  icon: LucideIcon;
+  title: string;
+  note: string;
+  badge?: "On" | "Off";
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group flex w-full cursor-pointer items-center gap-3.5 px-5 py-4 text-left outline-none transition-colors hover:bg-[#19191C] focus-visible:bg-[#19191C] focus-visible:ring-2 focus-visible:ring-[#3DDC97] focus-visible:ring-inset"
+    >
+      <Icon className="size-5 flex-none text-[#A1A1AA]" aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-medium">{title}</span>
+        <span className="mt-0.5 block text-[13px] text-[#8E8E96]">{note}</span>
+      </span>
+      {badge && (
+        <span
+          className={`rounded-full px-2.5 py-0.5 text-[13px] font-medium ${
+            badge === "On"
+              ? "bg-[#3DDC97]/15 text-[#3DDC97]"
+              : "bg-[#2A2A2E] text-[#D4D4D8]"
+          }`}
+        >
+          {badge}
+        </span>
+      )}
+      <ChevronRight
+        className="size-4 flex-none text-[#6B6B73] group-hover:text-white"
+        aria-hidden="true"
+      />
+    </button>
   );
 }

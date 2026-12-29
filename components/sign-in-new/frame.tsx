@@ -14,11 +14,19 @@ const SITE = 'https://isce.app';
 /** The page around every step: the two rails of the ISCE mark, header, card and footer. */
 export function Frame({
 	children,
-	showProducts,
+	showProducts = false,
+	wide = false,
+	action,
 }: {
 	children: React.ReactNode;
-	showProducts: boolean;
+	showProducts?: boolean;
+	/** A full page of its own (the dashboard) instead of one card in the middle. */
+	wide?: boolean;
+	/** Sits beside Help in the header. */
+	action?: React.ReactNode;
 }) {
+	// Wide pages line the header and footer up with their content, clear of the rails.
+	const edge = wide ? 'mx-auto w-full max-w-[1080px] sm:px-12' : 'sm:px-8';
 	return (
 		// Fixed to the window and scrolling on its own, so the padded, fixed-height
 		// box today's sign-in folder puts around its pages can't squeeze it.
@@ -26,49 +34,58 @@ export function Frame({
 		<div
 			className={`${inter.className} ${jost.variable} relative flex min-h-full flex-col overflow-hidden text-[#F4F4F5]`}
 		>
-			<Rails />
+			<Rails wide={wide} />
 
-			<header className='relative flex items-center justify-between py-6 pl-10 pr-6 sm:px-8'>
+			<header className={`relative flex items-center justify-between py-6 pl-10 pr-6 ${edge}`}>
 				<div className='flex items-center gap-2.5'>
 					<img src='/assets/sign-in/isce.png' alt='ISCE' className='block h-5 w-auto sm:h-[22px]' />
 					<span className='hidden border-l border-[#2A2A2E] pl-2.5 text-sm text-[#A1A1AA] sm:block'>
 						Account
 					</span>
 				</div>
-				<a href={`${SITE}/support`} className='py-2 text-sm text-[#A1A1AA] hover:text-white'>
-					Help
-				</a>
+				<div className='flex items-center gap-5'>
+					<a href={`${SITE}/support`} className='py-2 text-sm text-[#A1A1AA] hover:text-white'>
+						Help
+					</a>
+					{action}
+				</div>
 			</header>
 
-			<main className='relative flex flex-1 flex-col pb-6 pl-10 pr-6 sm:items-center sm:justify-center sm:gap-7 sm:px-6 sm:pb-12'>
-				<div className='flex w-full flex-col gap-5 pt-6 sm:max-w-[440px] sm:gap-6 sm:rounded-[20px] sm:border sm:border-[#2A2A2E] sm:bg-[#131315] sm:p-10'>
+			{wide ? (
+				<main className='relative mx-auto w-full max-w-[1080px] flex-1 pb-10 pl-10 pr-6 pt-4 sm:px-12 sm:pt-12'>
 					{children}
-				</div>
+				</main>
+			) : (
+				<main className='relative flex flex-1 flex-col pb-6 pl-10 pr-6 sm:items-center sm:justify-center sm:gap-7 sm:px-6 sm:pb-12'>
+					<div className='flex w-full flex-col gap-5 pt-6 sm:max-w-[440px] sm:gap-6 sm:rounded-[20px] sm:border sm:border-[#2A2A2E] sm:bg-[#131315] sm:p-10'>
+						{children}
+					</div>
 
-				{showProducts && (
-					<ul className='hidden flex-wrap justify-center gap-2.5 sm:flex'>
-						{Object.values(MARKS).map((mark) => (
-							<li
-								key={mark.name}
-								className='inline-flex items-center gap-2 rounded-full border border-[#222226] py-[5px] pl-1.5 pr-3 text-[13px] text-[#D4D4D8]'
-							>
-								<ProductIcon src={mark.icon} name={mark.name} className='size-[22px]' />
-								{mark.name}
-							</li>
-						))}
-					</ul>
-				)}
+					{showProducts && (
+						<ul className='hidden flex-wrap justify-center gap-2.5 sm:flex'>
+							{Object.values(MARKS).map((mark) => (
+								<li
+									key={mark.name}
+									className='inline-flex items-center gap-2 rounded-full border border-[#222226] py-[5px] pl-1.5 pr-3 text-[13px] text-[#D4D4D8]'
+								>
+									<ProductIcon src={mark.icon} name={mark.name} className='size-[22px]' />
+									{mark.name}
+								</li>
+							))}
+						</ul>
+					)}
 
-				<p className='mt-auto flex items-center justify-center gap-2 pt-8 text-[13px] text-[#8E8E96] sm:mt-0 sm:pt-0'>
-					<Lock className='size-3.5' aria-hidden='true' />
-					<span>
-						Only enter your password on{' '}
-						<strong className='font-semibold text-[#D4D4D8]'>auth.isce.app</strong>
-					</span>
-				</p>
-			</main>
+					<p className='mt-auto flex items-center justify-center gap-2 pt-8 text-[13px] text-[#8E8E96] sm:mt-0 sm:pt-0'>
+						<Lock className='size-3.5' aria-hidden='true' />
+						<span>
+							Only enter your password on{' '}
+							<strong className='font-semibold text-[#D4D4D8]'>auth.isce.app</strong>
+						</span>
+					</p>
+				</main>
+			)}
 
-			<footer className='relative hidden flex-wrap justify-between gap-x-6 gap-y-3 px-8 py-5 text-[13px] text-[#8E8E96] sm:flex'>
+			<footer className={`relative hidden flex-wrap justify-between gap-x-6 gap-y-3 py-5 text-[13px] text-[#8E8E96] sm:flex ${edge}`}>
 				<span>© {new Date().getFullYear()} ISCE Digital Concept Ltd</span>
 				<nav className='flex gap-5 text-[#A1A1AA]'>
 					<a href={`${SITE}/privacy`} className='hover:text-white'>
@@ -85,16 +102,21 @@ export function Frame({
 }
 
 /** The "||" of the ISCE mark, run the height of the page. */
-function Rails() {
+function Rails({ wide }: { wide: boolean }) {
 	const rail = 'absolute inset-y-0 w-[3px] bg-[#18181B] sm:w-1';
 	const accent = 'absolute h-[72px] w-[3px] bg-[#3DDC97] sm:h-24 sm:w-1';
+	// Left of the card, or of the whole page when it is wide.
+	const first = wide ? 'left-3 lg:left-[calc(50%-540px)]' : 'left-3 sm:left-[calc(50%-272px)]';
+	const second = wide
+		? 'left-[21px] lg:left-[calc(50%-528px)]'
+		: 'left-[21px] sm:left-[calc(50%-260px)]';
 	return (
 		<div aria-hidden='true' className='pointer-events-none'>
-			<div className={`${rail} left-3 sm:left-[calc(50%-272px)]`} />
-			<div className={`${rail} left-[21px] sm:left-[calc(50%-260px)]`} />
-			<div className={`${accent} left-3 top-[120px] sm:left-[calc(50%-272px)] sm:top-[262px]`} />
+			<div className={`${rail} ${first}`} />
+			<div className={`${rail} ${second}`} />
+			<div className={`${accent} ${first} top-[120px] sm:top-[262px]`} />
 			<div
-				className={`${accent} left-[21px] top-[142px] sm:left-[calc(50%-260px)] sm:top-[290px]`}
+				className={`${accent} ${second} top-[142px] sm:top-[290px]`}
 			/>
 		</div>
 	);
