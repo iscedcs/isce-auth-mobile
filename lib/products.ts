@@ -75,7 +75,7 @@ const CATALOGUE: {
 }[] = [
   {
     id: "gada",
-    name: "Gada",
+    name: "GADA",
     icon: "calendar",
     active: true,
     shownIn: ["local", "test", "production"],
@@ -107,8 +107,7 @@ const CATALOGUE: {
     name: "LYDYA",
     icon: "shopping-bag",
     active: true,
-    // Not launched — visible on test and local only.
-    shownIn: ["local", "test"],
+    shownIn: ["local", "test", "production"],
     urls: {
       local: "http://localhost:7867",
       test: "https://test-lydya.isce.app",

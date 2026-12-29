@@ -81,6 +81,6 @@ test('signed-out URL carries redirect and apps', () => {
 
 test('isce-auth client names map to product names for display', async () => {
 	const { knownProductNames } = await import('./sso-sessions');
-	assert.deepEqual(knownProductNames(['Store Web (LYDYA)', 'Events Web (Gada)', 'LYNCON', 'Nonsense', 5]), ['LYDYA', 'Gada', 'LYNCON'].filter((n) => PRODUCTS.some((p) => p.name === n)));
+	assert.deepEqual(knownProductNames(['Store Web (LYDYA)', 'Events Web (Gada)', 'LYNCON', 'Nonsense', 5]), ['LYDYA', 'GADA', 'LYNCON'].filter((n) => PRODUCTS.some((p) => p.name === n)));
 	assert.deepEqual(knownProductNames('x'), []);
 });
