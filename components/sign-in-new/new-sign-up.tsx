@@ -356,8 +356,10 @@ export default function NewSignUp({
 
 			clearAllSignupDrafts();
 			try {
-				const { accessToken, refreshToken } = await signInWithPassword(values.email, password);
-				if (!(await saveSession(accessToken, refreshToken))) throw new Error();
+				const signedIn = await signInWithPassword(values.email, password);
+				// A new account has no second step.
+				if ('challengeId' in signedIn) throw new Error();
+				if (!(await saveSession(signedIn.accessToken, signedIn.refreshToken))) throw new Error();
 			} catch {
 				// The account exists; they just have to sign in themselves.
 				setPassword('');

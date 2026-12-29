@@ -12,7 +12,7 @@ import {
   Wallet,
   LogOut,
   User,
-  Shield,
+  Shield, ShieldCheck,
   Trash2,
   KeyRound,
 } from "lucide-react";
@@ -90,6 +90,15 @@ export default function DashboardPage() {
     fetch("/api/sessions")
       .then((r) => r.json())
       .then((d) => setSessionsOn(d?.enabled === true))
+      .catch(() => {});
+  }, []);
+
+  // Two-factor authentication: the row shows only once it is switched on.
+  const [twoFactorOn, setTwoFactorOn] = useState(false);
+  useEffect(() => {
+    fetch("/api/two-factor")
+      .then((r) => r.json())
+      .then((d) => setTwoFactorOn(d?.available === true))
       .catch(() => {});
   }, []);
 
@@ -223,6 +232,15 @@ export default function DashboardPage() {
           >
             <Shield className="w-4 h-4" />
             Where you&apos;re signed in
+          </button>
+        )}
+        {twoFactorOn && (
+          <button
+            onClick={() => router.push("/security")}
+            className="flex items-center gap-2 text-sm text-white/60 hover:text-white transition w-fit"
+          >
+            <ShieldCheck className="w-4 h-4" />
+            Two-factor authentication
           </button>
         )}
         <button

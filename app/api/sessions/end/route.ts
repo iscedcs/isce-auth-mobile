@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { forgetThisDevice } from '@/lib/two-factor';
 import { callSessions, ssoSessionsOn, thisBrowsersApps } from '@/lib/sso-sessions';
 import {
 	CHAIN_COOKIE,
@@ -44,6 +45,7 @@ export async function POST(req: Request) {
 	}
 	if (everywhere) {
 		// This browser's session was one of them.
+		await forgetThisDevice();
 		const store = await cookies();
 		for (const name of ['isce_auth_token', 'isce_refresh_token', 'isce_logged_in']) {
 			store.set(name, '', { maxAge: 0, path: '/' });

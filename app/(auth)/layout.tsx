@@ -1,7 +1,7 @@
 'use client';
 import { getSafeRedirect } from '@/lib/safe-redirect';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect } from 'react';
 
 function AuthLayoutInner({
 	children,
@@ -11,8 +11,6 @@ function AuthLayoutInner({
 	const router = useRouter();
 	const pathname = usePathname();
 	const search = useSearchParams();
-
-	const [isLoggedIn, setIsLoggedIn] = useState(false);
 
 	useEffect(() => {
 		try {
@@ -31,18 +29,16 @@ function AuthLayoutInner({
 		}
 	}, [search]);
 
-	// Check if user is logged in via cookie flag
-	useEffect(() => {
-		const hasFlag = document.cookie
-			.split('; ')
-			.some((c) => c.startsWith('isce_logged_in='));
-		setIsLoggedIn(hasFlag);
-	}, []);
-
 	/**---------------------------------------------------------
    * Redirect logged-in users AWAY from sign-in/sign-up pages
    -----------------------------------------------------------*/
 	useEffect(() => {
+		// Read each time, not kept: a session ended on another device clears the
+		// flag while this layout stays up, and a stale "yes" would bounce the
+		// person between sign-in and the dashboard for ever.
+		const isLoggedIn = document.cookie
+			.split('; ')
+			.some((c) => c.startsWith('isce_logged_in='));
 		if (!isLoggedIn) return;
 
 		const restricted = ['/sign-in', '/sign-up', '/signup', '/register'];
@@ -55,7 +51,7 @@ function AuthLayoutInner({
 		if (isLoggedIn && isRestricted && !hasRedirect && !forcedLogin) {
 			router.replace('/dashboard');
 		}
-	}, [isLoggedIn, pathname, router]);
+	}, [pathname, router, search]);
 
 	return <>{children}</>;
 }

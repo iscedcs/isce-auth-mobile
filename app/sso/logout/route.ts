@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
+import { forgetThisDevice } from '@/lib/two-factor';
 import { getSafeRedirect } from '@/lib/safe-redirect';
 import { endThisBrowsersSession, ssoSessionsOn } from '@/lib/sso-sessions';
 import {
@@ -96,6 +97,8 @@ export async function GET(req: Request) {
 		}
 	}
 
+	await forgetThisDevice();
+
 	const res = NextResponse.redirect(callbackUrl);
 	if (chain) res.cookies.set(CHAIN_COOKIE, chain, chainCookieOptions());
 
@@ -105,36 +108,41 @@ export async function GET(req: Request) {
 		res.headers.set(key, value);
 	});
 
+	// Cleared through cookies(), not on the response: forgetThisDevice() above
+	// writes there too, and when a route uses both, Next drops `Max-Age=0` from
+	// the response's cookies and leaves blank ones behind.
+	const store = await cookies();
+
 	// ❗Delete ALL NextAuth cookies
-	res.cookies.set('next-auth.session-token', '', {
+	store.set('next-auth.session-token', '', {
 		path: '/',
 		maxAge: 0,
 	});
 
-	res.cookies.set('__Secure-next-auth.session-token', '', {
+	store.set('__Secure-next-auth.session-token', '', {
 		path: '/',
 		maxAge: 0,
 		secure: true,
 		httpOnly: true,
 	});
 
-	res.cookies.set('next-auth.callback-url', '', {
+	store.set('next-auth.callback-url', '', {
 		path: '/',
 		maxAge: 0,
 	});
 
 	// Any optional custom cookies
-	res.cookies.set('accessToken', '', {
+	store.set('accessToken', '', {
 		path: '/',
 		maxAge: 0,
 	});
 
-	res.cookies.set('refreshToken', '', {
+	store.set('refreshToken', '', {
 		path: '/',
 		maxAge: 0,
 	});
 
-	res.cookies.set('isce_auth_token', '', {
+	store.set('isce_auth_token', '', {
 		path: '/',
 		maxAge: 0,
 	});
@@ -142,12 +150,12 @@ export async function GET(req: Request) {
 	// The refresh token and the logged-in flag keep this site's session alive:
 	// /api/auth/session refreshes from the refresh token, so leaving it behind
 	// signed the person straight back in after a product's Logout.
-	res.cookies.set('isce_refresh_token', '', {
+	store.set('isce_refresh_token', '', {
 		path: '/',
 		maxAge: 0,
 	});
 
-	res.cookies.set('isce_logged_in', '', {
+	store.set('isce_logged_in', '', {
 		path: '/',
 		maxAge: 0,
 	});

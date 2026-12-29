@@ -11,6 +11,8 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
 	hasAccount,
+	passSecondStep,
+	SecondStepNeeded,
 	sendCode,
 	SignedIn,
 	SignInError,
@@ -19,7 +21,7 @@ import {
 } from './api';
 import { Frame } from './frame';
 import { productFor } from './products';
-import { Busy, CodeStep, EmailStep, PasswordStep } from './steps';
+import { Busy, CodeStep, EmailStep, PasswordStep, TwoFactorStep } from './steps';
 
 /**
  * The new sign-in screens: email, then password or an emailed code
@@ -36,7 +38,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CONTINUE_KEY = 'isce_sso_continue_at';
 const CONTINUE_WINDOW_MS = 30_000;
 
-type Step = 'email' | 'password' | 'code';
+type Step = 'email' | 'password' | 'code' | 'two-factor';
 
 export default function NewSignIn({
 	callbackUrl,
@@ -62,6 +64,7 @@ export default function NewSignIn({
 	const [busy, setBusy] = useState<Busy>('');
 	const [error, setError] = useState('');
 	const [codeSent, setCodeSent] = useState<{ email: string; at: number } | null>(null);
+	const [challengeId, setChallengeId] = useState('');
 	// A ref, because the sixth digit and the button can both arrive at once.
 	const working = useRef(false);
 
@@ -185,16 +188,32 @@ export default function NewSignIn({
 		return 'leaving';
 	};
 
+	/** Straight in, or on to the authenticator code unless this browser is remembered. */
+	const finishOrAsk = async (result: SignedIn | SecondStepNeeded): Promise<'leaving' | void> => {
+		if (!('challengeId' in result)) return finish(result);
+		const remembered = await passSecondStep(result.challengeId);
+		if (remembered) return finish(remembered);
+		setChallengeId(result.challengeId);
+		go('two-factor');
+	};
+
+	const onSecondStep = (typed: { code?: string; backupCode?: string; rememberDevice: boolean }) =>
+		run('signing-in', async () => {
+			const signedIn = await passSecondStep(challengeId, typed);
+			if (!signedIn) throw new SignInError('Enter the code from your authenticator app.');
+			return finish(signedIn);
+		});
+
 	const onPasswordSignIn = (password: string) =>
 		run('signing-in', async () => {
 			if (!password) throw new SignInError('Enter your password.');
-			return finish(await signInWithPassword(email, password));
+			return finishOrAsk(await signInWithPassword(email, password));
 		});
 
 	const onCodeSignIn = (code: string) =>
 		run('signing-in', async () => {
 			if (code.length < 6) throw new SignInError('Enter all 6 digits from your email.');
-			return finish(await signInWithCode(email, code));
+			return finishOrAsk(await signInWithCode(email, code));
 		});
 
 	if (continuing) {
@@ -254,6 +273,17 @@ export default function NewSignIn({
 					onResend={onResend}
 					onPassword={() => go('password')}
 					onChangeEmail={() => go('email')}
+				/>
+			)}
+			{step === 'two-factor' && (
+				<TwoFactorStep
+					email={email}
+					account={account}
+					busy={busy}
+					error={error}
+					onClearError={() => setError('')}
+					onSubmit={onSecondStep}
+					onStartAgain={() => go('email')}
 				/>
 			)}
 		</Frame>
