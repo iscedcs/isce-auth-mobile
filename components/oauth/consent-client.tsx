@@ -115,12 +115,12 @@ const PERMISSIONS: Permission[] = [
 const EXTRA_PERMISSIONS: Record<string, { title: string; note: string }> = {
 	'gada.read': { title: 'See your GADA events and sales', note: 'Look only. Nothing is changed.' },
 	'lyncon.read': {
-		title: 'See your LYNCON cards, links, videos, files, forms and statistics',
+		title: 'See your LYNCON cards, phone numbers, links, videos, files, forms and statistics',
 		note: 'Look only. Nothing is changed. Works on all your profiles.',
 	},
 	'lyncon.content': {
-		title: 'Add, edit, hide and reorder links, socials, videos and card details',
-		note: 'Never your card address, wallets, plan or paired cards.',
+		title: 'Add, edit, hide and reorder links, socials, videos and card details, and add phone numbers',
+		note: 'Never changes or removes a phone number. Never your card address, wallets, plan or paired cards.',
 	},
 	'lyncon.contacts': {
 		title: 'See people who left their details, and form answers',
