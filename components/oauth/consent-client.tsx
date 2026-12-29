@@ -119,8 +119,8 @@ const EXTRA_PERMISSIONS: Record<string, { title: string; note: string }> = {
 		note: 'Look only. Nothing is changed. Works on all your profiles.',
 	},
 	'lyncon.content': {
-		title: 'Add, edit, hide and reorder links, socials, videos and card details, and add phone numbers',
-		note: 'Never changes or removes a phone number. Never your card address, wallets, plan or paired cards.',
+		title: 'Add, edit, hide and reorder links, socials, videos and card details, and add or hide phone numbers',
+		note: 'Changing your main phone number needs your approval on LYNCON. Never edits or deletes a number. Never your card address, wallets, plan or paired cards.',
 	},
 	'lyncon.contacts': {
 		title: 'See people who left their details, and form answers',
