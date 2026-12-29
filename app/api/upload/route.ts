@@ -4,19 +4,40 @@ import {
   ObjectCannedACL,
 } from "@aws-sdk/client-s3";
 import { NextResponse } from "next/server";
+import { MAX_IMAGE_BYTES, detectImageType, newImageName } from "@/lib/image-type";
 
+/** Room for the form's own wrapping around a picture of the largest size. */
+const FORM_OVERHEAD_BYTES = 64 * 1024;
+
+const refuse = (error: string, status: number) =>
+  NextResponse.json({ error }, { status });
+
+/**
+ * Stores a picture in ISCE's public image storage. The Fiscus app and website
+ * call this without a sign-in token, so it can't ask for one yet: see
+ * docs/specs/upload-limits.md.
+ */
 export async function POST(request: Request) {
   try {
-    // const session = await auth();
-    // if (!session?.user) {
-    //   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    // }
+    const declared = Number(request.headers.get("content-length"));
+    if (declared > MAX_IMAGE_BYTES + FORM_OVERHEAD_BYTES) {
+      return refuse("Use a picture under 4 MB.", 413);
+    }
 
-    const formData = await request.formData();
-    const file = formData.get("file") as File | null;
+    const formData = await request.formData().catch(() => null);
+    const file = formData?.get("file");
 
-    if (!file || !(file instanceof File)) {
-      return NextResponse.json({ error: "No file uploaded" }, { status: 400 });
+    if (!(file instanceof File)) {
+      return refuse("No file uploaded", 400);
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      return refuse("Use a picture under 4 MB.", 413);
+    }
+
+    const body = Buffer.from(await file.arrayBuffer());
+    const type = detectImageType(body);
+    if (!type) {
+      return refuse("Use a JPG, PNG, WebP or GIF picture.", 415);
     }
 
     const s3Client = new S3Client({
@@ -29,14 +50,11 @@ export async function POST(request: Request) {
       forcePathStyle: true,
     });
 
-    const uniqueFileName = `${Date.now()}-${file.name.replace(/\s+/g, "-")}`;
-    const contentType = file.type || "image/jpeg";
-
     const uploadParams = {
       Bucket: "isce-image",
-      Key: uniqueFileName,
-      Body: Buffer.from(await file.arrayBuffer()),
-      ContentType: contentType,
+      Key: newImageName(type.ext),
+      Body: body,
+      ContentType: type.mime,
       ACL: "public-read" as ObjectCannedACL,
     };
 
@@ -46,9 +64,7 @@ export async function POST(request: Request) {
       throw new Error("Failed to parse S3_ENDPOINT host");
     }
 
-    const imageUrl = `https://${uploadParams.Bucket}.${endpointHost}/${uniqueFileName}`;
-
-    //console.log("Upload Params:", imageUrl);
+    const imageUrl = `https://${uploadParams.Bucket}.${endpointHost}/${uploadParams.Key}`;
 
     return NextResponse.json({ success: true, url: imageUrl }, { status: 200 });
   } catch (error) {
